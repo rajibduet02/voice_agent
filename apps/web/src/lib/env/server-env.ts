@@ -62,6 +62,9 @@ export function getServerEnvStatus() {
     vapiAssistantConfigured: Boolean(
       readOptional(process.env.NEXT_PUBLIC_VAPI_ASSISTANT_ID),
     ),
+    vapiBanglaAssistantConfigured: Boolean(
+      readOptional(process.env.NEXT_PUBLIC_VAPI_BANGLA_ASSISTANT_ID),
+    ),
     trackingKeyConfigured: Boolean(trackingKey),
     trackingKeyLength: trackingKey.length,
     internalApiUrlConfigured: Boolean(internalApiUrl),

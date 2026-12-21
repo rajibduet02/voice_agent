@@ -48,9 +48,11 @@ export function TranscriptMessage({ message }: { message: TranscriptItem }) {
 export function Transcript({
   messages,
   interimTranscript,
+  lang = 'en',
 }: {
   messages: TranscriptItem[];
   interimTranscript: string;
+  lang?: string;
 }) {
   const endRef = useRef<HTMLDivElement>(null);
 
@@ -65,7 +67,10 @@ export function Transcript({
           Live transcript
         </h3>
       </div>
-      <div className="min-h-[280px] max-h-[420px] flex-1 space-y-3 overflow-y-auto rounded-2xl border border-border bg-elevated p-3 sm:p-4">
+      <div
+        lang={lang}
+        className="min-h-[280px] max-h-[420px] flex-1 space-y-3 overflow-y-auto rounded-2xl border border-border bg-elevated p-3 sm:p-4"
+      >
         {messages.length === 0 && !interimTranscript ? (
           <div className="flex h-full min-h-[240px] items-center justify-center px-4 text-center">
             <p className="max-w-sm text-sm text-muted-foreground">

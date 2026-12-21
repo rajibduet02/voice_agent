@@ -18,6 +18,9 @@ export async function GET() {
         vapiAssistantIdConfigured: Boolean(
           process.env.NEXT_PUBLIC_VAPI_ASSISTANT_ID?.trim(),
         ),
+        vapiBanglaAssistantIdConfigured: Boolean(
+          process.env.NEXT_PUBLIC_VAPI_BANGLA_ASSISTANT_ID?.trim(),
+        ),
         trackingKeyConfigured: Boolean(
           process.env.APPOINTMENT_TRACKING_API_KEY?.trim(),
         ),

@@ -18,6 +18,7 @@ NEXT_PUBLIC_API_URL=https://YOUR-API-DOMAIN
 NEXT_PUBLIC_ORGANIZATION_SLUG=carepoint-clinic
 NEXT_PUBLIC_VAPI_PUBLIC_KEY=your-vapi-public-key
 NEXT_PUBLIC_VAPI_ASSISTANT_ID=your-vapi-assistant-id
+NEXT_PUBLIC_VAPI_BANGLA_ASSISTANT_ID=your-bangla-vapi-assistant-id
 
 APPOINTMENT_TRACKING_API_KEY=replace-with-the-same-long-random-secret
 
@@ -30,6 +31,7 @@ Notes:
 - `NEXT_PUBLIC_API_URL` is the browser-facing API base URL (no trailing slash required).
 - `INTERNAL_API_URL` is used only by Next.js server routes (for example the appointment calendar proxy).
 - `APPOINTMENT_TRACKING_API_KEY` must match the API project exactly.
+- `NEXT_PUBLIC_VAPI_BANGLA_ASSISTANT_ID` is optional. If it is missing, the English assistant remains available.
 - Never set `VAPI_PRIVATE_KEY`, `VAPI_WEBHOOK_SECRET`, `VAPI_CREDENTIAL_ID`, or `DATABASE_URL` on the web project.
 
 ## B. Vercel API project

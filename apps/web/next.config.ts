@@ -7,6 +7,9 @@ console.log('[CarePoint Web Build Env]', {
   NEXT_PUBLIC_ORGANIZATION_SLUG: Boolean(process.env.NEXT_PUBLIC_ORGANIZATION_SLUG),
   NEXT_PUBLIC_VAPI_PUBLIC_KEY: Boolean(process.env.NEXT_PUBLIC_VAPI_PUBLIC_KEY),
   NEXT_PUBLIC_VAPI_ASSISTANT_ID: Boolean(process.env.NEXT_PUBLIC_VAPI_ASSISTANT_ID),
+  NEXT_PUBLIC_VAPI_BANGLA_ASSISTANT_ID: Boolean(
+    process.env.NEXT_PUBLIC_VAPI_BANGLA_ASSISTANT_ID,
+  ),
   NODE_ENV: process.env.NODE_ENV ?? null,
 });
 

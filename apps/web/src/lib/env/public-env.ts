@@ -17,6 +17,7 @@ export const publicEnv = {
     process.env.NEXT_PUBLIC_ORGANIZATION_SLUG ?? 'carepoint-clinic',
   vapiPublicKey: process.env.NEXT_PUBLIC_VAPI_PUBLIC_KEY ?? '',
   vapiAssistantId: process.env.NEXT_PUBLIC_VAPI_ASSISTANT_ID ?? '',
+  vapiBanglaAssistantId: process.env.NEXT_PUBLIC_VAPI_BANGLA_ASSISTANT_ID ?? '',
 };
 
 export function getNormalizedPublicEnv() {
@@ -26,6 +27,7 @@ export function getNormalizedPublicEnv() {
     organizationSlug: publicEnv.organizationSlug.trim() || 'carepoint-clinic',
     vapiPublicKey: publicEnv.vapiPublicKey.trim(),
     vapiAssistantId: publicEnv.vapiAssistantId.trim(),
+    vapiBanglaAssistantId: publicEnv.vapiBanglaAssistantId.trim(),
   };
 }
 

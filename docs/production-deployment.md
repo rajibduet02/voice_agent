@@ -178,7 +178,7 @@ npm run vapi:verify
 
 Provisioning requires `VAPI_PRIVATE_KEY`, `VAPI_WEBHOOK_SECRET`, `VAPI_CREDENTIAL_ID`, and a reachable HTTPS `PUBLIC_API_URL`.
 
-After provisioning, put `NEXT_PUBLIC_VAPI_ASSISTANT_ID` into `.env.production` and rebuild/restart web:
+After provisioning, put `NEXT_PUBLIC_VAPI_ASSISTANT_ID` and `NEXT_PUBLIC_VAPI_BANGLA_ASSISTANT_ID` into `.env.production` and rebuild/restart web:
 
 ```bash
 npm run production:build

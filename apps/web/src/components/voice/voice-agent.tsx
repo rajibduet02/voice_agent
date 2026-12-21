@@ -13,6 +13,14 @@ import { VoiceVisualizer, VoiceVisualStatus } from '@/components/voice/voice-vis
 import { APP_BUILD_TARGET, getNormalizedPublicEnv } from '@/lib/env/public-env';
 import { getPublicEnvDebugInfo } from '@/lib/env/public-env-debug';
 import { sanitizeError } from '@/lib/env/sanitize-error';
+import {
+  formatBrowserLocalDate,
+  formatBrowserLocalTime,
+  isBanglaAssistantConfigured,
+  isCallInProgress,
+  resolveAssistantId,
+  type VoiceLanguage,
+} from '@/lib/voice/assistant-selection';
 
 type CallStatus = VoiceVisualStatus;
 
@@ -58,20 +66,24 @@ function formatTime(date = new Date()) {
 
 export function VoiceAgent() {
   const vapiRef = useRef<Vapi | null>(null);
+  const startLockRef = useRef(false);
   const [status, setStatus] = useState<CallStatus>('Ready');
   const [error, setError] = useState<string | null>(null);
   const [micPermission, setMicPermission] = useState('Not checked');
   const [interimTranscript, setInterimTranscript] = useState('');
   const [messages, setMessages] = useState<TranscriptItem[]>([]);
+  const [language, setLanguage] = useState<VoiceLanguage>('en');
 
   // Explicit static NEXT_PUBLIC reads for configuration checks (via publicEnv module).
   const normalized = getNormalizedPublicEnv();
   const vapiPublicKey = normalized.vapiPublicKey;
   const vapiAssistantId = normalized.vapiAssistantId;
+  const vapiBanglaAssistantId = normalized.vapiBanglaAssistantId;
   const isConfigured = vapiPublicKey.length > 0 && vapiAssistantId.length > 0;
+  const banglaConfigured = isBanglaAssistantConfigured(vapiBanglaAssistantId);
   const configurationMessage = getConfigurationMessage(vapiPublicKey, vapiAssistantId);
-  const callActive =
-    status === 'Connecting' || status === 'Listening' || status === 'Assistant speaking';
+  const callActive = isCallInProgress(status);
+  const languageLocked = callActive;
 
   useEffect(() => {
     const debug = getPublicEnvDebugInfo();
@@ -87,9 +99,11 @@ export function VoiceAgent() {
       publicKeyLength: vapiPublicKey.length,
       assistantIdPresent: vapiAssistantId.length > 0,
       assistantIdLength: vapiAssistantId.length,
+      banglaAssistantIdPresent: vapiBanglaAssistantId.length > 0,
+      banglaAssistantIdLength: vapiBanglaAssistantId.length,
     });
     console.groupEnd();
-  }, [vapiPublicKey.length, vapiAssistantId.length]);
+  }, [vapiPublicKey.length, vapiAssistantId.length, vapiBanglaAssistantId.length]);
 
   useEffect(() => {
     if (!isConfigured) {
@@ -139,6 +153,7 @@ export function VoiceAgent() {
     };
     const onCallEnd = () => {
       console.log('[CarePoint Voice Debug] Event: call-end');
+      startLockRef.current = false;
       setStatus('Call ended');
       setInterimTranscript('');
     };
@@ -153,6 +168,7 @@ export function VoiceAgent() {
     const onError = (err: unknown) => {
       console.error('[CarePoint Voice Debug] Event: error', sanitizeError(err));
       const safe = sanitizeError(err);
+      startLockRef.current = false;
       setError(safe.message || 'Voice assistant error');
       setStatus('Error');
     };
@@ -207,6 +223,7 @@ export function VoiceAgent() {
       vapi.removeListener('error', onError);
       void vapi.stop();
       vapiRef.current = null;
+      startLockRef.current = false;
     };
   }, [isConfigured, vapiPublicKey, vapiAssistantId]);
 
@@ -240,15 +257,28 @@ export function VoiceAgent() {
   }
 
   async function startCall() {
+    const selected = resolveAssistantId({
+      language,
+      englishAssistantId: vapiAssistantId,
+      banglaAssistantId: vapiBanglaAssistantId,
+    });
+
     console.group('[CarePoint Voice Debug] Start Conversation');
     console.log('Configuration', {
       publicKeyPresent: Boolean(vapiPublicKey),
-      assistantIdPresent: Boolean(vapiAssistantId),
+      assistantIdPresent: Boolean(selected.assistantId),
+      language,
       vapiInstancePresent: Boolean(vapiRef.current),
       secureContext: window.isSecureContext,
       origin: window.location.origin,
       microphoneApiAvailable: Boolean(navigator.mediaDevices?.getUserMedia),
     });
+
+    if (startLockRef.current || callActive) {
+      console.error('[CarePoint Voice Debug] Start blocked: call already starting or active');
+      console.groupEnd();
+      return;
+    }
 
     if (!vapiPublicKey) {
       console.error(
@@ -260,12 +290,12 @@ export function VoiceAgent() {
       return;
     }
 
-    if (!vapiAssistantId) {
+    if (selected.error || !selected.assistantId) {
       console.error(
-        '[CarePoint Voice Debug] Start blocked: assistant ID missing from browser build',
+        '[CarePoint Voice Debug] Start blocked: selected assistant ID missing or invalid',
       );
       console.groupEnd();
-      setError('Unable to start the voice conversation.');
+      setError(selected.error || 'Unable to start the voice conversation.');
       setStatus('Error');
       return;
     }
@@ -290,8 +320,12 @@ export function VoiceAgent() {
       return;
     }
 
+    startLockRef.current = true;
+
     try {
       setError(null);
+      setMessages([]);
+      setInterimTranscript('');
       setStatus('Connecting');
       await ensureMicrophone();
 
@@ -304,8 +338,8 @@ export function VoiceAgent() {
           variableValues: {
             browserTimezone: browserTimezone || '',
             browserLocale: typeof navigator !== 'undefined' ? navigator.language : '',
-            browserCurrentDate: now.toISOString().slice(0, 10),
-            browserCurrentTime: now.toISOString().slice(11, 19),
+            browserCurrentDate: formatBrowserLocalDate(now),
+            browserCurrentTime: formatBrowserLocalTime(now),
           },
         };
       } catch {
@@ -314,11 +348,12 @@ export function VoiceAgent() {
 
       console.log('[CarePoint Voice Debug] Calling vapi.start()', {
         assistantIdPresent: true,
-        assistantIdLength: vapiAssistantId.length,
-        assistantIdSuffix: vapiAssistantId.slice(-6),
+        assistantIdLength: selected.assistantId.length,
+        assistantIdSuffix: selected.assistantId.slice(-6),
+        language,
       });
 
-      const call = await vapiRef.current.start(vapiAssistantId, assistantOverrides);
+      const call = await vapiRef.current.start(selected.assistantId, assistantOverrides);
       console.log('[CarePoint Voice Debug] vapi.start() resolved', {
         callCreated: Boolean(call),
       });
@@ -329,16 +364,37 @@ export function VoiceAgent() {
         sanitizeError(err),
       );
       console.groupEnd();
+      startLockRef.current = false;
+      void vapiRef.current?.stop();
       setStatus('Error');
-      setError('Unable to start the voice conversation.');
+      setError(
+        language === 'bn'
+          ? 'Unable to start the Bangla voice conversation.'
+          : 'Unable to start the voice conversation.',
+      );
     }
   }
 
   function endCall() {
     console.log('[CarePoint Voice Debug] End Conversation requested');
     vapiRef.current?.stop();
+    startLockRef.current = false;
     setStatus('Call ended');
     setInterimTranscript('');
+  }
+
+  function selectLanguage(nextLanguage: VoiceLanguage) {
+    if (languageLocked || nextLanguage === language) {
+      return;
+    }
+    if (nextLanguage === 'bn' && !banglaConfigured) {
+      setError(
+        'The Bangla voice assistant is not configured. English remains available.',
+      );
+      return;
+    }
+    setLanguage(nextLanguage);
+    setError(null);
   }
 
   return (
@@ -379,13 +435,64 @@ export function VoiceAgent() {
             </div>
           ) : null}
 
+          <div className="mt-5">
+            <p className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+              Language
+            </p>
+            <div
+              role="radiogroup"
+              aria-label="Assistant language"
+              className="grid grid-cols-2 rounded-xl border border-border bg-muted p-1"
+            >
+              <button
+                type="button"
+                role="radio"
+                aria-checked={language === 'en'}
+                disabled={languageLocked}
+                onClick={() => selectLanguage('en')}
+                className={`rounded-lg px-3 py-2 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-60 ${
+                  language === 'en'
+                    ? 'bg-primary text-primary-foreground shadow-[var(--shadow)]'
+                    : 'text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                English
+              </button>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={language === 'bn'}
+                disabled={languageLocked || !banglaConfigured}
+                onClick={() => selectLanguage('bn')}
+                className={`rounded-lg px-3 py-2 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-60 ${
+                  language === 'bn'
+                    ? 'bg-primary text-primary-foreground shadow-[var(--shadow)]'
+                    : 'text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                বাংলা
+              </button>
+            </div>
+            {languageLocked ? (
+              <p className="mt-2 text-xs text-muted-foreground">
+                End the conversation to change language.
+              </p>
+            ) : null}
+            {!banglaConfigured ? (
+              <p className="mt-2 text-xs text-muted-foreground">
+                Bangla is unavailable until NEXT_PUBLIC_VAPI_BANGLA_ASSISTANT_ID is configured.
+                English remains available.
+              </p>
+            ) : null}
+          </div>
+
           <VoiceVisualizer status={status} error={error} />
 
           <div className="mt-2 flex flex-wrap gap-3">
             <Button
               size="lg"
               onClick={() => void startCall()}
-              disabled={!isConfigured || callActive}
+              disabled={!isConfigured || callActive || startLockRef.current}
               aria-label="Start conversation"
             >
               Start Conversation
@@ -424,7 +531,11 @@ export function VoiceAgent() {
         </Card>
 
         <Card className="flex min-h-[520px] flex-col p-5 sm:p-6">
-          <Transcript messages={messages} interimTranscript={interimTranscript} />
+          <Transcript
+            messages={messages}
+            interimTranscript={interimTranscript}
+            lang={language === 'bn' ? 'bn' : 'en'}
+          />
           <p className="mt-4 text-sm text-muted-foreground">
             Prefer typing?{' '}
             <Link href="/book" className="font-semibold text-primary underline-offset-4 hover:underline">

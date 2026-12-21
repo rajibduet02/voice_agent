@@ -110,6 +110,7 @@ NEXT_PUBLIC_API_URL=http://localhost:4000
 NEXT_PUBLIC_ORGANIZATION_SLUG=carepoint-clinic
 NEXT_PUBLIC_VAPI_PUBLIC_KEY=
 NEXT_PUBLIC_VAPI_ASSISTANT_ID=
+NEXT_PUBLIC_VAPI_BANGLA_ASSISTANT_ID=
 ```
 
 Never place `VAPI_PRIVATE_KEY` in Next.js env files. Local development standardizes on `apps/web/.env` (not a required `.env.local`). Deployed environments use the hosting provider dashboard — see [vercel-environment.md](./vercel-environment.md).

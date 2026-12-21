@@ -20,9 +20,11 @@ export function getPublicEnvDebugInfo() {
   const organizationSlug = process.env.NEXT_PUBLIC_ORGANIZATION_SLUG;
   const vapiPublicKey = process.env.NEXT_PUBLIC_VAPI_PUBLIC_KEY;
   const vapiAssistantId = process.env.NEXT_PUBLIC_VAPI_ASSISTANT_ID;
+  const vapiBanglaAssistantId = process.env.NEXT_PUBLIC_VAPI_BANGLA_ASSISTANT_ID;
 
   const publicKeyTrimmed = vapiPublicKey?.trim() ?? '';
   const assistantIdTrimmed = vapiAssistantId?.trim() ?? '';
+  const banglaAssistantIdTrimmed = vapiBanglaAssistantId?.trim() ?? '';
 
   return {
     buildTarget: 'carepoint-web' as const,
@@ -34,6 +36,10 @@ export function getPublicEnvDebugInfo() {
     vapiAssistantIdLength: assistantIdTrimmed.length,
     assistantIdSuffix:
       assistantIdTrimmed.length >= 6 ? assistantIdTrimmed.slice(-6) : null,
+    vapiBanglaAssistantIdConfigured: Boolean(banglaAssistantIdTrimmed),
+    vapiBanglaAssistantIdLength: banglaAssistantIdTrimmed.length,
+    banglaAssistantIdSuffix:
+      banglaAssistantIdTrimmed.length >= 6 ? banglaAssistantIdTrimmed.slice(-6) : null,
     apiHost: safeApiHost(apiUrl),
     buildEnvironment: process.env.NODE_ENV ?? null,
   };
