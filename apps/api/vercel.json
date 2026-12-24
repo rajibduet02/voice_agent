@@ -4,6 +4,18 @@
     {
       "source": "/health",
       "destination": "https://103.208.181.253/health"
+    },
+    {
+      "source": "/api/v1/public/:path*",
+      "destination": "https://103.208.181.253/api/v1/public/:path*"
+    },
+    {
+      "source": "/api/v1/vapi/tools",
+      "destination": "https://103.208.181.253/api/v1/vapi/tools"
+    },
+    {
+      "source": "/api/v1/vapi/webhook",
+      "destination": "https://103.208.181.253/api/v1/vapi/webhook"
     }
   ]
 }
