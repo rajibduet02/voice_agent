@@ -66,5 +66,42 @@ describe('Vapi parser', () => {
       customerName: 'John Doe',
       customerPhone: '+8801700000000',
     });
+    expect('error' in args ? undefined : args.customerEmail).toBeUndefined();
+  });
+
+  it('keeps an optional customerEmail when booking arguments include one', () => {
+    const args = parseBookAppointmentArgs({
+      organizationSlug: 'carepoint-clinic',
+      locationId: '00000000-0000-4000-8000-000000000001',
+      providerId: '00000000-0000-4000-8000-000000000002',
+      serviceId: '00000000-0000-4000-8000-000000000003',
+      scheduledStart: '2026-08-12T04:00:00.000Z',
+      timezone: 'Asia/Dhaka',
+      customerName: 'John Doe',
+      customerPhone: '+8801700000000',
+      customerEmail: 'john@example.com',
+    });
+    expect(args).toMatchObject({
+      customerEmail: 'john@example.com',
+    });
+  });
+
+  it('omits a blank optional customerEmail instead of requiring it', () => {
+    const args = parseBookAppointmentArgs({
+      organizationSlug: 'carepoint-clinic',
+      locationId: '00000000-0000-4000-8000-000000000001',
+      providerId: '00000000-0000-4000-8000-000000000002',
+      serviceId: '00000000-0000-4000-8000-000000000003',
+      scheduledStart: '2026-08-12T04:00:00.000Z',
+      timezone: 'Asia/Dhaka',
+      customerName: 'John Doe',
+      customerPhone: '+8801700000000',
+      customerEmail: '   ',
+    });
+    expect(args).toMatchObject({
+      customerName: 'John Doe',
+      customerPhone: '+8801700000000',
+    });
+    expect('error' in args ? undefined : args.customerEmail).toBeUndefined();
   });
 });
