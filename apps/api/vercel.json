@@ -16,6 +16,10 @@
     {
       "source": "/api/v1/vapi/webhook",
       "destination": "https://103.208.181.253/api/v1/vapi/webhook"
+    },
+    {
+      "source": "/api/v1/admin/:organizationSlug/appointments/calendar",
+      "destination": "https://103.208.181.253/api/v1/admin/:organizationSlug/appointments/calendar"
     }
   ]
 }
