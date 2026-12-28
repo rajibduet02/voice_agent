@@ -60,6 +60,28 @@ describe('RelativeDateService', () => {
     });
   });
 
+  it('resolves December 29 without a year against Asia/Dhaka late December 2026', async () => {
+    const lateDecemberUtc = new Date('2026-12-28T12:00:00.000Z');
+    const lateDecemberTime = new OrganizationTimeService(
+      prisma as never,
+      new FixedClock(lateDecemberUtc),
+    );
+    const lateDecemberService = new RelativeDateService(
+      lateDecemberTime,
+      new FixedClock(lateDecemberUtc),
+    );
+    const result = await lateDecemberService.resolveExpression({
+      organizationSlug: 'carepoint-clinic',
+      expression: 'December 29',
+      allowReferenceOverride: true,
+      referenceUtc: lateDecemberUtc.toISOString(),
+    });
+    expect(result).toMatchObject({
+      success: true,
+      resolvedDate: '2026-12-29',
+    });
+  });
+
   it('keeps explicit ISO dates unchanged', async () => {
     const result = await resolve('2026-08-10');
     expect(result).toMatchObject({ success: true, resolvedDate: '2026-08-10' });

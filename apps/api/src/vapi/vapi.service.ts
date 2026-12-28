@@ -126,6 +126,7 @@ export class VapiService {
       organizationTimezone: context.organization.timezone,
       currentUtc: context.current.utc,
       currentLocalDate: context.current.localDate,
+      currentYear: Number(context.current.localDate.slice(0, 4)),
       currentLocalTime: context.current.localTime,
       formattedLocalDate: context.current.formattedDate,
       formattedLocalTime: context.current.formattedTime,

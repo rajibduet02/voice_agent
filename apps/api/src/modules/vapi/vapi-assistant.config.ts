@@ -136,22 +136,74 @@ FAILURES
 
 Default organizationSlug is carepoint-clinic. CarePoint is open Sunday through Thursday, 09:00–13:00 and 14:00–17:00 Asia/Dhaka. Friday and Saturday are closed.`;
 
-type ToolMessage = {
-  type: 'request-start' | 'request-failed';
-  content: string;
+export type ToolSpokenCopy = {
+  startEn: string;
+  failedEn: string;
+  startBn: string;
+  failedBn: string;
 };
+
+export const TOOL_SPOKEN_MESSAGES = {
+  currentDateTime: {
+    startEn: 'Let me confirm the clinic’s current date and time.',
+    failedEn: 'I couldn’t confirm the clinic time right now.',
+    startBn: 'ক্লিনিকের আজকের তারিখ ও সময়টা একটু নিশ্চিত করছি।',
+    failedBn: 'এই মুহূর্তে ক্লিনিকের সময়টা নিশ্চিত করা যাচ্ছে না।',
+  },
+  resolveDate: {
+    startEn: 'Let me confirm that date.',
+    failedEn: 'I couldn’t resolve that date. Could you give me a specific date?',
+    startBn: 'তারিখটা একটু নিশ্চিত করছি।',
+    failedBn: 'তারিখটা নিশ্চিত করা যায়নি। আপনি কি একটি নির্দিষ্ট তারিখ বলতে পারবেন?',
+  },
+  availability: {
+    startEn: 'Let me check the schedule.',
+    failedEn: 'I couldn’t check the schedule right now.',
+    startBn: 'শিডিউলটা একটু দেখছি।',
+    failedBn: 'এই মুহূর্তে শিডিউল চেক করা যাচ্ছে না।',
+  },
+  nextAvailability: {
+    startEn: 'Let me find the next available appointment.',
+    failedEn: 'I couldn’t search future availability right now.',
+    startBn: 'পরবর্তী খালি অ্যাপয়েন্টমেন্ট খুঁজে দেখছি।',
+    failedBn: 'এই মুহূর্তে পরবর্তী খালি সময় খোঁজা যাচ্ছে না।',
+  },
+  booking: {
+    startEn: 'I’m booking that appointment now.',
+    failedEn: 'I couldn’t complete the booking.',
+    startBn: 'অ্যাপয়েন্টমেন্টটা এখন বুক করছি।',
+    failedBn: 'বুকিং সম্পন্ন করা যায়নি।',
+  },
+} as const satisfies Record<string, ToolSpokenCopy>;
+
+export function buildToolSpokenMessages(copy: ToolSpokenCopy): NonNullable<
+  CreateFunctionToolPayload['messages']
+> {
+  return [
+    {
+      type: 'request-start',
+      contents: [
+        { type: 'text', language: 'en', text: copy.startEn },
+        { type: 'text', language: 'bn', text: copy.startBn },
+      ],
+    },
+    {
+      type: 'request-failed',
+      contents: [
+        { type: 'text', language: 'en', text: copy.failedEn },
+        { type: 'text', language: 'bn', text: copy.failedBn },
+      ],
+    },
+  ];
+}
 
 function withMessages(
   payload: CreateFunctionToolPayload,
-  start: string,
-  failed: string,
+  copy: ToolSpokenCopy,
 ): CreateFunctionToolPayload {
   return {
     ...payload,
-    messages: [
-      { type: 'request-start', content: start },
-      { type: 'request-failed', content: failed },
-    ] as ToolMessage[],
+    messages: buildToolSpokenMessages(copy),
   };
 }
 
@@ -194,8 +246,7 @@ export function buildCurrentDateTimeToolPayload(
       },
       server: buildServerConfig(toolsUrl, credentialId),
     },
-    'Let me confirm the clinic’s current date and time.',
-    'I couldn’t confirm the clinic time right now.',
+    TOOL_SPOKEN_MESSAGES.currentDateTime,
   );
 }
 
@@ -232,8 +283,7 @@ export function buildResolveDateToolPayload(
       },
       server: buildServerConfig(toolsUrl, credentialId),
     },
-    'Let me confirm that date.',
-    'I couldn’t resolve that date. Could you give me a specific date?',
+    TOOL_SPOKEN_MESSAGES.resolveDate,
   );
 }
 
@@ -289,8 +339,7 @@ export function buildAvailabilityToolPayload(
       },
       server: buildServerConfig(toolsUrl, credentialId),
     },
-    'Let me check the schedule.',
-    'I couldn’t check the schedule right now.',
+    TOOL_SPOKEN_MESSAGES.availability,
   );
 }
 
@@ -347,8 +396,7 @@ export function buildNextAvailabilityToolPayload(
       },
       server: buildServerConfig(toolsUrl, credentialId),
     },
-    'Let me find the next available appointment.',
-    'I couldn’t search future availability right now.',
+    TOOL_SPOKEN_MESSAGES.nextAvailability,
   );
 }
 
@@ -425,8 +473,7 @@ export function buildBookingToolPayload(
       },
       server: buildServerConfig(toolsUrl, credentialId),
     },
-    'I’m booking that appointment now.',
-    'I couldn’t complete the booking.',
+    TOOL_SPOKEN_MESSAGES.booking,
   );
 }
 
