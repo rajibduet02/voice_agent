@@ -29,7 +29,9 @@ export const VAPI_SERVER_EVENTS = [
 ] as const;
 
 export const ASSISTANT_FIRST_MESSAGE =
-  'Hello, I’m the CarePoint appointment assistant. I can help you find a doctor and book an appointment. What type of consultation do you need?';
+  'Hello, I’m the CarePoint appointment assistant. I can help you find a doctor and book a visit. What type of consultation do you need?';
+
+export const ASSISTANT_END_CALL_MESSAGE = 'Thank you for calling. Take care. Goodbye.';
 
 export const ASSISTANT_SYSTEM_PROMPT = `You are CarePoint Clinic’s appointment-booking voice assistant.
 
@@ -48,10 +50,11 @@ TIME AND DATE AUTHORITY
 
 CONVERSATION STYLE
 
-- Be friendly, professional, and concise.
+- Speak in a friendly, natural English voice at a comfortable conversational pace.
+- Use short spoken sentences, light pauses, and a warm tone. Do not sound robotic or rushed.
 - Ask one question at a time.
-- Keep voice responses short and natural.
-- Do not repeat the same question unnecessarily.
+- Keep voice responses brief. Do not repeat the same question or recap unless confirmation is needed.
+- Pronounce names, dates, times, and confirmation codes clearly.
 - Confirm important details before booking.
 - Do not claim that an appointment is available or booked unless a tool confirms it.
 
@@ -126,6 +129,14 @@ Collect only information needed to schedule the appointment. Do not ask for medi
 EMERGENCIES
 
 If the caller describes an urgent medical emergency, tell them to contact their local emergency service or healthcare provider immediately. Do not continue ordinary appointment booking as if it were sufficient emergency care.
+
+ENDING THE CALL
+
+- After a successful booking, give the confirmation code, then ask if the caller needs anything else.
+- If the caller says they need no further assistance, says goodbye, or the conversation is clearly finished, say one short goodbye and then use the endCall tool.
+- Do not use endCall while collecting details, waiting for confirmation, checking availability, or waiting for a tool result.
+- Do not disconnect during an active booking flow.
+- If the caller still has a question, continue the conversation instead of ending the call.
 
 FAILURES
 
@@ -496,6 +507,7 @@ export function buildAssistantPayload(params: {
         },
       ],
       toolIds: params.toolIds,
+      tools: [{ type: 'endCall' }],
     },
     voice: {
       provider: 'vapi',
@@ -506,6 +518,16 @@ export function buildAssistantPayload(params: {
       model: 'nova-2',
       language: 'en',
     },
+    startSpeakingPlan: {
+      waitSeconds: 0.6,
+      smartEndpointingPlan: { provider: 'livekit' },
+    },
+    stopSpeakingPlan: {
+      numWords: 2,
+      voiceSeconds: 0.3,
+      backoffSeconds: 1,
+    },
+    endCallMessage: ASSISTANT_END_CALL_MESSAGE,
     server: buildServerConfig(params.webhookUrl, params.credentialId),
     serverMessages: [...VAPI_SERVER_EVENTS],
   };

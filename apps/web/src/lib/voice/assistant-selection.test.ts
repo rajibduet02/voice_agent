@@ -31,6 +31,28 @@ describe('assistant selection', () => {
     ).toEqual({ assistantId: BANGLA_ID, error: null });
   });
 
+  it('does not fall back to the clinic assistant for an unconfigured booking type', () => {
+    expect(
+      resolveAssistantId({
+        language: 'en',
+        englishAssistantId: '',
+        banglaAssistantId: '',
+        bookingTypeLabel: 'Restaurant Reservation',
+      }),
+    ).toEqual({
+      assistantId: '',
+      error: 'Restaurant Reservation is not configured yet. Clinic Appointment remains available.',
+    });
+    expect(
+      resolveAssistantId({
+        language: 'bn',
+        englishAssistantId: ENGLISH_ID,
+        banglaAssistantId: '',
+        bookingTypeLabel: 'Hotel Reservation',
+      }).error,
+    ).toMatch(/Hotel Reservation assistant is not configured/);
+  });
+
   it('keeps English usable when the Bangla assistant ID is missing or invalid', () => {
     expect(isBanglaAssistantConfigured('')).toBe(false);
     expect(isBanglaAssistantConfigured('not-a-uuid')).toBe(false);

@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
-import { Cross, Menu, X } from 'lucide-react';
+import { Menu, X } from 'lucide-react';
 import { ThemeToggle } from '@/components/theme/theme-toggle';
 
 const links = [
@@ -20,15 +20,17 @@ export function Header() {
     <header className="sticky top-0 z-40 border-b border-border/80 bg-[color-mix(in_srgb,var(--background)_82%,transparent)] backdrop-blur-md">
       <div className="mx-auto flex w-full max-w-[1200px] items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
         <Link href="/" className="flex min-w-0 items-center gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-[var(--shadow)]">
-            <Cross className="h-5 w-5" aria-hidden />
-          </span>
-          <span className="min-w-0">
-            <span className="block truncate text-sm font-semibold tracking-wide text-foreground">
-              CarePoint Clinic
-            </span>
-            <span className="block truncate text-xs text-muted-foreground">Appointment Booking</span>
-          </span>
+          <img
+            src="/attoexa-logo.png"
+            alt="AttoExa Solutions"
+            className="h-10 w-auto max-w-[148px] object-contain dark:hidden"
+          />
+          <img
+            src="/attoexa-logo-white.png"
+            alt="AttoExa Solutions"
+            className="hidden h-10 w-auto max-w-[148px] object-contain dark:block"
+          />
+          <span className="sr-only">AttoExa Solutions</span>
         </Link>
 
         <nav className="hidden items-center gap-1 md:flex" aria-label="Primary">

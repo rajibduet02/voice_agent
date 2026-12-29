@@ -5,8 +5,9 @@ import { Header } from '@/components/layout/header';
 import { PageContainer } from '@/components/layout/page-container';
 
 export const metadata: Metadata = {
-  title: 'CarePoint Clinic | Voice Appointments',
-  description: 'Book doctor appointments by voice or online at CarePoint Clinic.',
+  title: 'AttoExa Solutions | Voice Booking',
+  description:
+    'Book clinic appointments by voice or online with the AttoExa Solutions voice assistant.',
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

@@ -24,7 +24,7 @@ describe('GET /api/internal/env-status', () => {
     expect(body.runtime.vapiAssistantIdConfigured).toBe(true);
     expect(body.runtime.vapiBanglaAssistantIdConfigured).toBe(true);
     expect(serialized).not.toContain('bangla_test_value');
-    expect(body.buildTarget).toBe('carepoint-web');
+    expect(body.buildTarget).toBe('attoexa-web');
     expect(serialized).not.toContain('pk_test_secret_value');
     expect(serialized).not.toContain('tracking-secret');
     expect(serialized).not.toContain('DATABASE_URL');

@@ -21,6 +21,14 @@ import {
   resolveAssistantId,
   type VoiceLanguage,
 } from '@/lib/voice/assistant-selection';
+import {
+  BOOKING_TYPES,
+  DEFAULT_BOOKING_TYPE,
+  getBookingAssistantIds,
+  getBookingType,
+  isBookingTypeConfigured,
+  type BookingTypeId,
+} from '@/lib/voice/booking-types';
 
 type CallStatus = VoiceVisualStatus;
 
@@ -73,14 +81,39 @@ export function VoiceAgent() {
   const [interimTranscript, setInterimTranscript] = useState('');
   const [messages, setMessages] = useState<TranscriptItem[]>([]);
   const [language, setLanguage] = useState<VoiceLanguage>('en');
+  const [bookingType, setBookingType] = useState<BookingTypeId>(DEFAULT_BOOKING_TYPE);
 
   // Explicit static NEXT_PUBLIC reads for configuration checks (via publicEnv module).
   const normalized = getNormalizedPublicEnv();
   const vapiPublicKey = normalized.vapiPublicKey;
-  const vapiAssistantId = normalized.vapiAssistantId;
-  const vapiBanglaAssistantId = normalized.vapiBanglaAssistantId;
+  const bookingAssistantIds = {
+    clinicEnglish: normalized.vapiAssistantId,
+    clinicBangla: normalized.vapiBanglaAssistantId,
+    restaurantEnglish: normalized.vapiRestaurantAssistantId,
+    restaurantBangla: normalized.vapiRestaurantBanglaAssistantId,
+    hotelEnglish: normalized.vapiHotelAssistantId,
+    hotelBangla: normalized.vapiHotelBanglaAssistantId,
+  };
+  const vapiAssistantId = bookingAssistantIds.clinicEnglish;
+  const vapiBanglaAssistantId = bookingAssistantIds.clinicBangla;
+  const selectedBooking = getBookingType(bookingType);
+  const selectedEnglishAssistantId = getBookingAssistantIds(
+    bookingType,
+    'en',
+    bookingAssistantIds,
+  );
+  const selectedBanglaAssistantId = getBookingAssistantIds(
+    bookingType,
+    'bn',
+    bookingAssistantIds,
+  );
   const isConfigured = vapiPublicKey.length > 0 && vapiAssistantId.length > 0;
-  const banglaConfigured = isBanglaAssistantConfigured(vapiBanglaAssistantId);
+  const banglaConfigured = isBanglaAssistantConfigured(selectedBanglaAssistantId);
+  const selectedTypeConfigured = isBookingTypeConfigured(
+    bookingType,
+    language,
+    bookingAssistantIds,
+  );
   const configurationMessage = getConfigurationMessage(vapiPublicKey, vapiAssistantId);
   const callActive = isCallInProgress(status);
   const languageLocked = callActive;
@@ -259,8 +292,9 @@ export function VoiceAgent() {
   async function startCall() {
     const selected = resolveAssistantId({
       language,
-      englishAssistantId: vapiAssistantId,
-      banglaAssistantId: vapiBanglaAssistantId,
+      englishAssistantId: selectedEnglishAssistantId,
+      banglaAssistantId: selectedBanglaAssistantId,
+      bookingTypeLabel: bookingType === 'clinic' ? undefined : selectedBooking.label,
     });
 
     console.group('[CarePoint Voice Debug] Start Conversation');
@@ -389,7 +423,9 @@ export function VoiceAgent() {
     }
     if (nextLanguage === 'bn' && !banglaConfigured) {
       setError(
-        'The Bangla voice assistant is not configured. English remains available.',
+        bookingType === 'clinic'
+          ? 'The Bangla voice assistant is not configured. English remains available.'
+          : `The Bangla ${selectedBooking.label} assistant is not configured.`,
       );
       return;
     }
@@ -397,15 +433,26 @@ export function VoiceAgent() {
     setError(null);
   }
 
+  function selectBookingType(nextType: BookingTypeId) {
+    if (languageLocked || nextType === bookingType) {
+      return;
+    }
+    setBookingType(nextType);
+    setError(null);
+    const nextBanglaId = getBookingAssistantIds(nextType, 'bn', bookingAssistantIds);
+    if (language === 'bn' && !isBanglaAssistantConfigured(nextBanglaId)) {
+      setLanguage('en');
+    }
+  }
+
   return (
     <div className="space-y-6">
       <section className="max-w-3xl">
         <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
-          Book your doctor appointment by voice
+          {selectedBooking.title}
         </h1>
         <p className="mt-3 text-base leading-relaxed text-muted-foreground">
-          Speak naturally with our appointment assistant to choose a service, find an available
-          doctor, and confirm your visit.
+          {selectedBooking.description}
         </p>
         <div className="mt-4 flex flex-wrap gap-2">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium text-muted-foreground">
@@ -434,6 +481,36 @@ export function VoiceAgent() {
               {configurationMessage} Manual booking still works without these values.
             </div>
           ) : null}
+
+          <div className="mt-5">
+            <label
+              htmlFor="booking-type"
+              className="mb-2 block text-xs font-medium uppercase tracking-wide text-muted-foreground"
+            >
+              Booking Type
+            </label>
+            <select
+              id="booking-type"
+              value={bookingType}
+              disabled={languageLocked}
+              onChange={(event) => selectBookingType(event.target.value as BookingTypeId)}
+              className="w-full rounded-xl border border-border bg-card px-3 py-2.5 text-sm font-semibold text-foreground shadow-[var(--shadow)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
+            >
+              {BOOKING_TYPES.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.label}
+                </option>
+              ))}
+            </select>
+            {languageLocked ? (
+              <p className="mt-2 text-xs text-muted-foreground">
+                End the conversation to change booking type or language.
+              </p>
+            ) : null}
+            {bookingType !== 'clinic' && !selectedTypeConfigured ? (
+              <p className="mt-2 text-xs text-muted-foreground">{selectedBooking.configuredHint}</p>
+            ) : null}
+          </div>
 
           <div className="mt-5">
             <p className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
@@ -473,15 +550,11 @@ export function VoiceAgent() {
                 বাংলা
               </button>
             </div>
-            {languageLocked ? (
-              <p className="mt-2 text-xs text-muted-foreground">
-                End the conversation to change language.
-              </p>
-            ) : null}
             {!banglaConfigured ? (
               <p className="mt-2 text-xs text-muted-foreground">
-                Bangla is unavailable until NEXT_PUBLIC_VAPI_BANGLA_ASSISTANT_ID is configured.
-                English remains available.
+                {bookingType === 'clinic'
+                  ? 'Bangla is unavailable until NEXT_PUBLIC_VAPI_BANGLA_ASSISTANT_ID is configured. English remains available.'
+                  : `Bangla is unavailable for ${selectedBooking.label} until its Bangla assistant ID is configured.`}
               </p>
             ) : null}
           </div>
@@ -492,7 +565,12 @@ export function VoiceAgent() {
             <Button
               size="lg"
               onClick={() => void startCall()}
-              disabled={!isConfigured || callActive || startLockRef.current}
+              disabled={
+                !isConfigured ||
+                !selectedTypeConfigured ||
+                callActive ||
+                startLockRef.current
+              }
               aria-label="Start conversation"
             >
               Start Conversation
@@ -524,9 +602,7 @@ export function VoiceAgent() {
           ) : null}
 
           <div className="mt-5 rounded-xl border border-border bg-elevated px-4 py-3 text-xs leading-relaxed text-muted-foreground">
-            Privacy notice: this assistant only collects information needed to schedule an
-            appointment (such as your name, phone number, preferred doctor, service, and time). It
-            does not store medical diagnoses, prescriptions, or clinical records.
+            {selectedBooking.privacyNote}
           </div>
         </Card>
 
@@ -537,11 +613,17 @@ export function VoiceAgent() {
             lang={language === 'bn' ? 'bn' : 'en'}
           />
           <p className="mt-4 text-sm text-muted-foreground">
-            Prefer typing?{' '}
-            <Link href="/book" className="font-semibold text-primary underline-offset-4 hover:underline">
-              Book an appointment online
-            </Link>
-            .
+            {bookingType === 'clinic' ? (
+              <>
+                Prefer typing?{' '}
+                <Link href="/book" className="font-semibold text-primary underline-offset-4 hover:underline">
+                  Book an appointment online
+                </Link>
+                .
+              </>
+            ) : (
+              'Online booking is currently available for clinic appointments only.'
+            )}
           </p>
         </Card>
       </div>

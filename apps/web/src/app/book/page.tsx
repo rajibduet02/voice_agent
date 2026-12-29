@@ -8,7 +8,7 @@ export default function BookPage() {
           Book online
         </h1>
         <p className="mt-3 text-base leading-relaxed text-muted-foreground">
-          Choose a CarePoint service, pick an open slot, and confirm your visit. This page talks
+          Choose a clinic service, pick an open slot, and confirm your visit. This page talks
           directly to the booking API.
         </p>
       </section>

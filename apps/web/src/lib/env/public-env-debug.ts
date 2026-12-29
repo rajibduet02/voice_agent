@@ -27,7 +27,7 @@ export function getPublicEnvDebugInfo() {
   const banglaAssistantIdTrimmed = vapiBanglaAssistantId?.trim() ?? '';
 
   return {
-    buildTarget: 'carepoint-web' as const,
+    buildTarget: 'attoexa-web' as const,
     apiUrlConfigured: Boolean(apiUrl?.trim()),
     organizationSlugConfigured: Boolean(organizationSlug?.trim()),
     vapiPublicKeyConfigured: Boolean(publicKeyTrimmed),

@@ -9,7 +9,7 @@ function stripTrailingSlash(url: string): string {
 }
 
 /** Build identifier embedded in source to confirm the deployed bundle. */
-export const APP_BUILD_TARGET = 'carepoint-web';
+export const APP_BUILD_TARGET = 'attoexa-web';
 
 export const publicEnv = {
   apiUrl: process.env.NEXT_PUBLIC_API_URL ?? '',
@@ -18,6 +18,13 @@ export const publicEnv = {
   vapiPublicKey: process.env.NEXT_PUBLIC_VAPI_PUBLIC_KEY ?? '',
   vapiAssistantId: process.env.NEXT_PUBLIC_VAPI_ASSISTANT_ID ?? '',
   vapiBanglaAssistantId: process.env.NEXT_PUBLIC_VAPI_BANGLA_ASSISTANT_ID ?? '',
+  vapiRestaurantAssistantId:
+    process.env.NEXT_PUBLIC_VAPI_RESTAURANT_ASSISTANT_ID ?? '',
+  vapiRestaurantBanglaAssistantId:
+    process.env.NEXT_PUBLIC_VAPI_RESTAURANT_BANGLA_ASSISTANT_ID ?? '',
+  vapiHotelAssistantId: process.env.NEXT_PUBLIC_VAPI_HOTEL_ASSISTANT_ID ?? '',
+  vapiHotelBanglaAssistantId:
+    process.env.NEXT_PUBLIC_VAPI_HOTEL_BANGLA_ASSISTANT_ID ?? '',
 };
 
 export function getNormalizedPublicEnv() {
@@ -28,6 +35,10 @@ export function getNormalizedPublicEnv() {
     vapiPublicKey: publicEnv.vapiPublicKey.trim(),
     vapiAssistantId: publicEnv.vapiAssistantId.trim(),
     vapiBanglaAssistantId: publicEnv.vapiBanglaAssistantId.trim(),
+    vapiRestaurantAssistantId: publicEnv.vapiRestaurantAssistantId.trim(),
+    vapiRestaurantBanglaAssistantId: publicEnv.vapiRestaurantBanglaAssistantId.trim(),
+    vapiHotelAssistantId: publicEnv.vapiHotelAssistantId.trim(),
+    vapiHotelBanglaAssistantId: publicEnv.vapiHotelBanglaAssistantId.trim(),
   };
 }
 

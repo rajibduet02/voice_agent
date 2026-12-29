@@ -199,6 +199,8 @@ describe('Vapi provisioning', () => {
     expect((assistant.server as { credentialId: string }).credentialId).toBe('cred-1');
     expect(ASSISTANT_SYSTEM_PROMPT).toContain('resolve_appointment_date');
     expect(ASSISTANT_SYSTEM_PROMPT).toContain('Never assume the current date');
+    expect(ASSISTANT_SYSTEM_PROMPT).toContain('use the endCall tool');
+    expect(ASSISTANT_SYSTEM_PROMPT).toContain('Do not disconnect during an active booking flow');
 
     const saved = JSON.parse(
       readFileSync(path.join(repoRoot, '.vapi', 'resources.local.json'), 'utf8'),

@@ -15,13 +15,16 @@ export function resolveAssistantId(params: {
   language: VoiceLanguage;
   englishAssistantId: string;
   banglaAssistantId: string;
+  bookingTypeLabel?: string;
 }): { assistantId: string; error: string | null } {
+  const bookingLabel = params.bookingTypeLabel?.trim();
   if (params.language === 'bn') {
     if (!isBanglaAssistantConfigured(params.banglaAssistantId)) {
       return {
         assistantId: '',
-        error:
-          'The Bangla voice assistant is not configured. Switch back to English to continue.',
+        error: bookingLabel
+          ? `The Bangla ${bookingLabel} assistant is not configured. Switch back to English or Clinic Appointment to continue.`
+          : 'The Bangla voice assistant is not configured. Switch back to English to continue.',
       };
     }
     return { assistantId: params.banglaAssistantId.trim(), error: null };
@@ -30,7 +33,16 @@ export function resolveAssistantId(params: {
   if (!params.englishAssistantId.trim()) {
     return {
       assistantId: '',
-      error: 'Unable to start the voice conversation.',
+      error: bookingLabel
+        ? `${bookingLabel} is not configured yet. Clinic Appointment remains available.`
+        : 'Unable to start the voice conversation.',
+    };
+  }
+
+  if (!isValidAssistantId(params.englishAssistantId) && bookingLabel) {
+    return {
+      assistantId: '',
+      error: `${bookingLabel} is not configured yet. Clinic Appointment remains available.`,
     };
   }
 

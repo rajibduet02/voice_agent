@@ -65,6 +65,7 @@ export type CreateAssistantPayload = {
     model: string;
     messages: Array<{ role: 'system'; content: string }>;
     toolIds: string[];
+    tools?: Array<{ type: 'endCall' }>;
   };
   voice: {
     provider: string;
@@ -75,6 +76,16 @@ export type CreateAssistantPayload = {
     model: string;
     language: string;
   };
+  startSpeakingPlan?: {
+    waitSeconds?: number;
+    smartEndpointingPlan?: { provider: string };
+  };
+  stopSpeakingPlan?: {
+    numWords?: number;
+    voiceSeconds?: number;
+    backoffSeconds?: number;
+  };
+  endCallMessage?: string;
   server: VapiServerConfig;
   serverMessages: string[];
 };

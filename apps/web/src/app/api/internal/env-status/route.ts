@@ -26,7 +26,7 @@ export async function GET() {
         ),
         internalApiUrlConfigured: Boolean(process.env.INTERNAL_API_URL?.trim()),
       },
-      buildTarget: 'carepoint-web',
+      buildTarget: 'attoexa-web',
       nodeEnv: process.env.NODE_ENV ?? null,
     },
     {

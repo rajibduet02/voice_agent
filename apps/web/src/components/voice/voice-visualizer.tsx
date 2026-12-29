@@ -25,7 +25,7 @@ export function VoiceVisualizer({
         : status === 'Listening'
           ? 'Listening…'
           : status === 'Assistant speaking'
-            ? 'CarePoint is speaking'
+            ? 'The assistant is speaking'
             : status === 'Call ended'
               ? 'Conversation ended'
               : error || 'Something went wrong';

@@ -274,7 +274,7 @@ export function BookingStepper() {
       {step === 2 ? (
         <StepShell
           title="Pick a date and time"
-          description="We’ll show open appointment slots from the CarePoint calendar."
+          description="We’ll show open appointment slots from the clinic calendar."
         >
           <ScheduleStep
             date={date}
