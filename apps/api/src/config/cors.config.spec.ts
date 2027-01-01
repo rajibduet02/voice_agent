@@ -12,10 +12,14 @@ describe('CORS configuration', () => {
     );
   });
 
-  it('uses exact FRONTEND_URL in production', () => {
+  it('uses FRONTEND_URL plus local demo origins in production', () => {
     expect(
       resolveCorsOrigins('production', 'https://voice-agent-web-lac.vercel.app'),
-    ).toBe('https://voice-agent-web-lac.vercel.app');
+    ).toEqual([
+      'https://voice-agent-web-lac.vercel.app',
+      'http://localhost:3000',
+      'http://127.0.0.1:3000',
+    ]);
   });
 
   it('rejects unrelated production origins', () => {

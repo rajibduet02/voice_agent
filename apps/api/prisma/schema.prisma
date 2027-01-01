@@ -51,6 +51,16 @@ enum VoiceCallStatus {
   FAILED
 }
 
+enum ReservationStatus {
+  CONFIRMED
+  CANCELLED
+}
+
+enum ReservationSource {
+  VOICE
+  WEB
+}
+
 model Organization {
   id                  String   @id @default(uuid()) @db.Uuid
   name                String
@@ -272,4 +282,145 @@ model VoiceCall {
 
   @@index([organizationId])
   @@index([status])
+}
+
+model Restaurant {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String
+  slug      String   @unique
+  timezone  String
+  phone     String?
+  address   String?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tables       DiningTable[]
+  reservations RestaurantReservation[]
+}
+
+model DiningTable {
+  id           String   @id @default(uuid()) @db.Uuid
+  restaurantId String   @db.Uuid
+  name         String
+  seats        Int
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  restaurant   Restaurant              @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  reservations RestaurantReservation[]
+
+  @@unique([restaurantId, name])
+  @@index([restaurantId])
+}
+
+model RestaurantReservation {
+  id                String             @id @default(uuid()) @db.Uuid
+  restaurantId      String             @db.Uuid
+  tableId           String             @db.Uuid
+  confirmationCode  String             @unique
+  externalRequestId String?            @unique
+  reservedDate      DateTime           @db.Date
+  reservedTime      String
+  durationMinutes   Int                @default(90)
+  partySize         Int
+  guestName         String
+  guestPhone        String
+  normalizedPhone   String
+  guestEmail        String?
+  timezone          String
+  status            ReservationStatus  @default(CONFIRMED)
+  source            ReservationSource
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+
+  restaurant Restaurant  @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  table      DiningTable @relation(fields: [tableId], references: [id], onDelete: Restrict)
+
+  @@index([restaurantId, reservedDate])
+  @@index([tableId, reservedDate])
+  @@index([normalizedPhone])
+}
+
+model Hotel {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String
+  slug      String   @unique
+  timezone  String
+  phone     String?
+  address   String?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  roomTypes    HotelRoomType[]
+  rooms        HotelRoom[]
+  reservations HotelReservation[]
+}
+
+model HotelRoomType {
+  id          String   @id @default(uuid()) @db.Uuid
+  hotelId     String   @db.Uuid
+  name        String
+  slug        String
+  maxGuests   Int
+  description String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  hotel        Hotel              @relation(fields: [hotelId], references: [id], onDelete: Cascade)
+  rooms        HotelRoom[]
+  reservations HotelReservation[]
+
+  @@unique([hotelId, slug])
+  @@index([hotelId])
+}
+
+model HotelRoom {
+  id         String   @id @default(uuid()) @db.Uuid
+  hotelId    String   @db.Uuid
+  roomTypeId String   @db.Uuid
+  name       String
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  hotel        Hotel              @relation(fields: [hotelId], references: [id], onDelete: Cascade)
+  roomType     HotelRoomType      @relation(fields: [roomTypeId], references: [id], onDelete: Restrict)
+  reservations HotelReservation[]
+
+  @@unique([hotelId, name])
+  @@index([hotelId])
+  @@index([roomTypeId])
+}
+
+model HotelReservation {
+  id                String            @id @default(uuid()) @db.Uuid
+  hotelId           String            @db.Uuid
+  roomTypeId        String            @db.Uuid
+  roomId            String            @db.Uuid
+  confirmationCode  String            @unique
+  externalRequestId String?           @unique
+  checkInDate       DateTime          @db.Date
+  checkOutDate      DateTime          @db.Date
+  guestCount        Int
+  guestName         String
+  guestPhone        String
+  normalizedPhone   String
+  guestEmail        String?
+  timezone          String
+  status            ReservationStatus @default(CONFIRMED)
+  source            ReservationSource
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  hotel    Hotel         @relation(fields: [hotelId], references: [id], onDelete: Cascade)
+  roomType HotelRoomType @relation(fields: [roomTypeId], references: [id], onDelete: Restrict)
+  room     HotelRoom     @relation(fields: [roomId], references: [id], onDelete: Restrict)
+
+  @@index([hotelId, checkInDate])
+  @@index([roomId, checkInDate])
+  @@index([normalizedPhone])
 }

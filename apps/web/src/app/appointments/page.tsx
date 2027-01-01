@@ -1,10 +1,10 @@
-import { AppointmentCalendar } from '@/components/appointments/appointment-calendar';
+import { TrackingHome } from '@/components/appointments/tracking-home';
 
 export const metadata = {
-  title: 'Appointment Calendar | AttoExa Solutions',
-  description: 'View and track scheduled appointments by date and time.',
+  title: 'Appointments | AttoExa Solutions',
+  description: 'Track clinic appointments, restaurant reservations, and hotel stays.',
 };
 
 export default function AppointmentsPage() {
-  return <AppointmentCalendar />;
+  return <TrackingHome />;
 }

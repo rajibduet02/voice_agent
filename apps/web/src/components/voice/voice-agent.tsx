@@ -613,17 +613,11 @@ export function VoiceAgent() {
             lang={language === 'bn' ? 'bn' : 'en'}
           />
           <p className="mt-4 text-sm text-muted-foreground">
-            {bookingType === 'clinic' ? (
-              <>
-                Prefer typing?{' '}
-                <Link href="/book" className="font-semibold text-primary underline-offset-4 hover:underline">
-                  Book an appointment online
-                </Link>
-                .
-              </>
-            ) : (
-              'Online booking is currently available for clinic appointments only.'
-            )}
+            Prefer typing?{' '}
+            <Link href="/book" className="font-semibold text-primary underline-offset-4 hover:underline">
+              Book online
+            </Link>
+            .
           </p>
         </Card>
       </div>

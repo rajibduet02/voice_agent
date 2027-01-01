@@ -221,7 +221,125 @@ async function main() {
     }
   }
 
-  console.log('Seed completed for CarePoint Clinic');
+  await seedRestaurantAndHotel();
+  console.log('Seed completed for CarePoint Clinic, AttoExa Kitchen, and AttoExa Grand');
+}
+
+async function seedRestaurantAndHotel() {
+  const restaurant = await prisma.restaurant.upsert({
+    where: { slug: 'attoexa-kitchen' },
+    update: {
+      name: 'AttoExa Kitchen',
+      timezone: 'Asia/Dhaka',
+      phone: '+8809600000100',
+      address: '18 Gulshan Avenue, Dhaka',
+      isActive: true,
+    },
+    create: {
+      name: 'AttoExa Kitchen',
+      slug: 'attoexa-kitchen',
+      timezone: 'Asia/Dhaka',
+      phone: '+8809600000100',
+      address: '18 Gulshan Avenue, Dhaka',
+      isActive: true,
+    },
+  });
+
+  const tableDefs = [
+    { name: 'T1', seats: 2 },
+    { name: 'T2', seats: 2 },
+    { name: 'T3', seats: 4 },
+    { name: 'T4', seats: 4 },
+    { name: 'T5', seats: 6 },
+    { name: 'T6', seats: 8 },
+  ];
+  for (const table of tableDefs) {
+    await prisma.diningTable.upsert({
+      where: { restaurantId_name: { restaurantId: restaurant.id, name: table.name } },
+      update: { seats: table.seats, isActive: true },
+      create: {
+        restaurantId: restaurant.id,
+        name: table.name,
+        seats: table.seats,
+        isActive: true,
+      },
+    });
+  }
+
+  const hotel = await prisma.hotel.upsert({
+    where: { slug: 'attoexa-grand' },
+    update: {
+      name: 'AttoExa Grand',
+      timezone: 'Asia/Dhaka',
+      phone: '+8809600000200',
+      address: '22 Banani Road, Dhaka',
+      isActive: true,
+    },
+    create: {
+      name: 'AttoExa Grand',
+      slug: 'attoexa-grand',
+      timezone: 'Asia/Dhaka',
+      phone: '+8809600000200',
+      address: '22 Banani Road, Dhaka',
+      isActive: true,
+    },
+  });
+
+  const roomTypeDefs = [
+    {
+      name: 'Standard',
+      slug: 'standard',
+      maxGuests: 2,
+      description: 'Queen room for up to 2 guests',
+      rooms: ['101', '102', '103', '104'],
+    },
+    {
+      name: 'Deluxe',
+      slug: 'deluxe',
+      maxGuests: 3,
+      description: 'Deluxe room for up to 3 guests',
+      rooms: ['201', '202', '203'],
+    },
+    {
+      name: 'Suite',
+      slug: 'suite',
+      maxGuests: 4,
+      description: 'Suite for up to 4 guests',
+      rooms: ['301', '302'],
+    },
+  ];
+
+  for (const roomTypeDef of roomTypeDefs) {
+    const roomType = await prisma.hotelRoomType.upsert({
+      where: { hotelId_slug: { hotelId: hotel.id, slug: roomTypeDef.slug } },
+      update: {
+        name: roomTypeDef.name,
+        maxGuests: roomTypeDef.maxGuests,
+        description: roomTypeDef.description,
+        isActive: true,
+      },
+      create: {
+        hotelId: hotel.id,
+        name: roomTypeDef.name,
+        slug: roomTypeDef.slug,
+        maxGuests: roomTypeDef.maxGuests,
+        description: roomTypeDef.description,
+        isActive: true,
+      },
+    });
+    for (const roomName of roomTypeDef.rooms) {
+      await prisma.hotelRoom.upsert({
+        where: { hotelId_name: { hotelId: hotel.id, name: roomName } },
+        update: { roomTypeId: roomType.id, isActive: true },
+        create: {
+          hotelId: hotel.id,
+          roomTypeId: roomType.id,
+          name: roomName,
+          isActive: true,
+        },
+      });
+    }
+  }
 }
 
 main()

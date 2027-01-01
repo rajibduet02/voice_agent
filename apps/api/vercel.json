@@ -20,6 +20,14 @@
     {
       "source": "/api/v1/admin/:organizationSlug/appointments/calendar",
       "destination": "https://103.208.181.253/api/v1/admin/:organizationSlug/appointments/calendar"
+    },
+    {
+      "source": "/api/v1/admin/restaurants/:slug/reservations",
+      "destination": "https://103.208.181.253/api/v1/admin/restaurants/:slug/reservations"
+    },
+    {
+      "source": "/api/v1/admin/hotels/:slug/reservations",
+      "destination": "https://103.208.181.253/api/v1/admin/hotels/:slug/reservations"
     }
   ]
 }

@@ -12,6 +12,11 @@ import { AvailabilityService } from '../availability/availability.service';
 import { AppointmentsService } from '../appointments/appointments.service';
 import { formatInTimeZone } from '../common/utils/time.util';
 import { normalizeTimePreference } from '../common/utils/time-preference.util';
+import { ReservationSource } from '@prisma/client';
+import { HotelReservationService } from '../reservations/hotel-reservation.service';
+import { RestaurantReservationService } from '../reservations/restaurant-reservation.service';
+import { HOTEL_SLUG, RESTAURANT_SLUG } from '../reservations/reservation.constants';
+import { VenueTimeService } from '../reservations/venue-time.service';
 import {
   extractMessage,
   extractToolCalls,
@@ -37,6 +42,9 @@ export class VapiService {
     private readonly organizationTime: OrganizationTimeService,
     private readonly relativeDateService: RelativeDateService,
     private readonly nextAvailabilityService: NextAvailabilityService,
+    private readonly restaurantReservations: RestaurantReservationService,
+    private readonly hotelReservations: HotelReservationService,
+    private readonly venueTime: VenueTimeService,
   ) {}
 
   async handleTools(payload: VapiWebhookPayload): Promise<VapiToolResponse> {
@@ -61,6 +69,18 @@ export class VapiService {
           result = await this.findNextAvailableAppointment(args);
         } else if (name === 'book_appointment') {
           result = await this.bookAppointment(args);
+        } else if (name === 'get_venue_datetime') {
+          result = this.getVenueDateTime(args);
+        } else if (name === 'resolve_reservation_date') {
+          result = await this.resolveReservationDate(args);
+        } else if (name === 'check_restaurant_availability') {
+          result = await this.checkRestaurantAvailability(args);
+        } else if (name === 'book_restaurant_reservation') {
+          result = await this.bookRestaurantReservation(args);
+        } else if (name === 'check_hotel_availability') {
+          result = await this.checkHotelAvailability(args);
+        } else if (name === 'book_hotel_reservation') {
+          result = await this.bookHotelReservation(args);
         } else {
           result = {
             success: false,
@@ -396,6 +416,199 @@ export class VapiService {
       ...enriched,
       available: true,
     };
+  }
+
+  private getVenueDateTime(rawArgs: Record<string, unknown>) {
+    const venue = this.asString(rawArgs.venue) ?? this.asString(rawArgs.venueSlug) ?? '';
+    const venueName =
+      venue === HOTEL_SLUG || venue === 'hotel'
+        ? 'AttoExa Grand'
+        : 'AttoExa Kitchen';
+    return this.venueTime.getTimeContext(venueName);
+  }
+
+  private async resolveReservationDate(rawArgs: Record<string, unknown>) {
+    const dateExpression = this.asString(rawArgs.dateExpression) ?? '';
+    if (!dateExpression) {
+      return {
+        success: false,
+        clarificationRequired: true,
+        message: 'dateExpression is required',
+      };
+    }
+    const resolved = await this.venueTime.resolveDate(dateExpression);
+    if (!resolved.success) {
+      return resolved;
+    }
+    return {
+      success: true,
+      dateExpression,
+      resolvedDate: resolved.resolvedDate,
+      formattedDate: resolved.formattedDate,
+      dayName: resolved.dayName,
+      timezone: resolved.timezone,
+      currentLocalDate: resolved.reference.currentLocalDate,
+    };
+  }
+
+  private async checkRestaurantAvailability(rawArgs: Record<string, unknown>) {
+    const date = this.asString(rawArgs.date);
+    const partySize = this.asNumber(rawArgs.partySize);
+    if (!date || !partySize) {
+      return { success: false, error: 'date and partySize are required', available: false };
+    }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      return {
+        success: false,
+        dateResolutionRequired: true,
+        message: 'Resolve the requested date before checking availability.',
+        available: false,
+      };
+    }
+    try {
+      return await this.restaurantReservations.checkAvailability({
+        date,
+        time: this.asString(rawArgs.time),
+        partySize,
+      });
+    } catch (error) {
+      return {
+        success: false,
+        available: false,
+        error: error instanceof Error ? error.message : 'Availability check failed',
+      };
+    }
+  }
+
+  private async bookRestaurantReservation(rawArgs: Record<string, unknown>) {
+    const date = this.asString(rawArgs.date);
+    const time = this.asString(rawArgs.time);
+    const partySize = this.asNumber(rawArgs.partySize);
+    const guestName = this.asString(rawArgs.guestName);
+    const guestPhone = this.asString(rawArgs.guestPhone);
+    if (!date || !time || !partySize || !guestName || !guestPhone) {
+      return {
+        success: false,
+        error: 'date, time, partySize, guestName, and guestPhone are required',
+      };
+    }
+    try {
+      const reservation = await this.restaurantReservations.create(RESTAURANT_SLUG, {
+        date,
+        time,
+        partySize,
+        guestName,
+        guestPhone,
+        guestEmail: this.asString(rawArgs.guestEmail),
+        source: ReservationSource.VOICE,
+        externalRequestId: this.asString(rawArgs.externalRequestId),
+      });
+      return { success: true, ...reservation };
+    } catch (error) {
+      if (error instanceof ConflictException) {
+        return {
+          success: false,
+          conflict: true,
+          error: 'No table is available for that date, time, and party size',
+        };
+      }
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Reservation failed',
+      };
+    }
+  }
+
+  private async checkHotelAvailability(rawArgs: Record<string, unknown>) {
+    const checkInDate = this.asString(rawArgs.checkInDate);
+    const checkOutDate = this.asString(rawArgs.checkOutDate);
+    const guestCount = this.asNumber(rawArgs.guestCount);
+    if (!checkInDate || !checkOutDate || !guestCount) {
+      return {
+        success: false,
+        error: 'checkInDate, checkOutDate, and guestCount are required',
+        available: false,
+      };
+    }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(checkInDate) || !/^\d{4}-\d{2}-\d{2}$/.test(checkOutDate)) {
+      return {
+        success: false,
+        dateResolutionRequired: true,
+        message: 'Resolve the requested dates before checking availability.',
+        available: false,
+      };
+    }
+    try {
+      return await this.hotelReservations.checkAvailability({
+        checkInDate,
+        checkOutDate,
+        roomType: this.asString(rawArgs.roomType),
+        guestCount,
+      });
+    } catch (error) {
+      return {
+        success: false,
+        available: false,
+        error: error instanceof Error ? error.message : 'Availability check failed',
+      };
+    }
+  }
+
+  private async bookHotelReservation(rawArgs: Record<string, unknown>) {
+    const checkInDate = this.asString(rawArgs.checkInDate);
+    const checkOutDate = this.asString(rawArgs.checkOutDate);
+    const roomType = this.asString(rawArgs.roomType);
+    const guestCount = this.asNumber(rawArgs.guestCount);
+    const guestName = this.asString(rawArgs.guestName);
+    const guestPhone = this.asString(rawArgs.guestPhone);
+    if (!checkInDate || !checkOutDate || !roomType || !guestCount || !guestName || !guestPhone) {
+      return {
+        success: false,
+        error:
+          'checkInDate, checkOutDate, roomType, guestCount, guestName, and guestPhone are required',
+      };
+    }
+    try {
+      const reservation = await this.hotelReservations.create(HOTEL_SLUG, {
+        checkInDate,
+        checkOutDate,
+        roomType,
+        guestCount,
+        guestName,
+        guestPhone,
+        guestEmail: this.asString(rawArgs.guestEmail),
+        source: ReservationSource.VOICE,
+        externalRequestId: this.asString(rawArgs.externalRequestId),
+      });
+      return { success: true, ...reservation };
+    } catch (error) {
+      if (error instanceof ConflictException) {
+        return {
+          success: false,
+          conflict: true,
+          error: 'No room is available for those dates and guest count',
+        };
+      }
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Reservation failed',
+      };
+    }
+  }
+
+  private asString(value: unknown): string | undefined {
+    return typeof value === 'string' && value.trim() ? value.trim() : undefined;
+  }
+
+  private asNumber(value: unknown): number | undefined {
+    if (typeof value === 'number' && Number.isFinite(value)) {
+      return Math.round(value);
+    }
+    if (typeof value === 'string' && value.trim()) {
+      const parsed = Number(value);
+      return Number.isFinite(parsed) ? Math.round(parsed) : undefined;
+    }
+    return undefined;
   }
 
   private async bookAppointment(rawArgs: Record<string, unknown>) {

@@ -36,9 +36,6 @@ export function resolveCorsOrigins(
   frontendUrl: string,
 ): string | string[] {
   const normalized = normalizeFrontendUrl(frontendUrl);
-  if (nodeEnv === 'production') {
-    return normalized;
-  }
   return [
     ...new Set(
       [normalized, 'http://localhost:3000', 'http://127.0.0.1:3000'].filter(

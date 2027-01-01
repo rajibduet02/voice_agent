@@ -1,4 +1,4 @@
-import { BookingStepper } from '@/components/booking/booking-stepper';
+import { OnlineBooking } from '@/components/booking/online-booking';
 
 export default function BookPage() {
   return (
@@ -8,11 +8,11 @@ export default function BookPage() {
           Book online
         </h1>
         <p className="mt-3 text-base leading-relaxed text-muted-foreground">
-          Choose a clinic service, pick an open slot, and confirm your visit. This page talks
-          directly to the booking API.
+          Choose a booking type, check availability, and confirm your clinic visit, restaurant table,
+          or hotel stay.
         </p>
       </section>
-      <BookingStepper />
+      <OnlineBooking />
     </main>
   );
 }

@@ -18,6 +18,7 @@
     "prisma:seed": "tsx prisma/seed.ts",
     "prisma:studio": "prisma studio",
     "vapi:setup": "tsx src/scripts/setup-vapi.ts",
+    "vapi:setup-reservations": "tsx src/scripts/setup-reservation-vapi.ts",
     "vapi:setup:web-env": "tsx src/scripts/setup-vapi.ts --write-web-env",
     "vapi:verify": "tsx src/scripts/verify-vapi.ts",
     "availability:audit": "tsx src/scripts/availability-audit.ts",

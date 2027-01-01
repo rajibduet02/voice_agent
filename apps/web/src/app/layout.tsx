@@ -7,7 +7,7 @@ import { PageContainer } from '@/components/layout/page-container';
 export const metadata: Metadata = {
   title: 'AttoExa Solutions | Voice Booking',
   description:
-    'Book clinic appointments by voice or online with the AttoExa Solutions voice assistant.',
+    'Book clinic appointments, restaurant tables, and hotel stays by voice or online with the AttoExa Solutions voice assistant.',
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

@@ -29,22 +29,20 @@ export const BOOKING_TYPES: BookingTypeConfig[] = [
     label: 'Restaurant Reservation',
     title: 'Reserve a restaurant table by voice',
     description:
-      'Speak naturally with the assistant to reserve a table. Restaurant booking is available only after a restaurant assistant is configured.',
+      'Speak naturally with the assistant to choose a date and time, check table availability, and confirm your reservation.',
     privacyNote:
-      'Privacy notice: a restaurant assistant would collect only the details needed to reserve a table, such as name, phone number, date, time, and party size.',
-    configuredHint:
-      'Restaurant reservation is not configured yet. Set the restaurant Vapi assistant IDs to enable this workflow.',
+      'Privacy notice: this assistant collects only the details needed to reserve a table, such as name, phone number, date, time, and party size.',
+    configuredHint: 'Restaurant reservation assistants are ready.',
   },
   {
     id: 'hotel',
     label: 'Hotel Reservation',
     title: 'Reserve a hotel stay by voice',
     description:
-      'Speak naturally with the assistant to reserve a room. Hotel booking is available only after a hotel assistant is configured.',
+      'Speak naturally with the assistant to choose dates and a room type, check availability, and confirm your stay.',
     privacyNote:
-      'Privacy notice: a hotel assistant would collect only the details needed to reserve a stay, such as name, phone number, dates, and room preference.',
-    configuredHint:
-      'Hotel reservation is not configured yet. Set the hotel Vapi assistant IDs to enable this workflow.',
+      'Privacy notice: this assistant collects only the details needed to reserve a stay, such as name, phone number, dates, and room type.',
+    configuredHint: 'Hotel reservation assistants are ready.',
   },
 ];
 

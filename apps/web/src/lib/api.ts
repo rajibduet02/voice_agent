@@ -211,6 +211,103 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return body as T;
 }
 
+export const RESTAURANT_SLUG = 'attoexa-kitchen';
+export const HOTEL_SLUG = 'attoexa-grand';
+
+export type RestaurantInfo = {
+  restaurant: {
+    id: string;
+    name: string;
+    slug: string;
+    timezone: string;
+    phone: string | null;
+    address: string | null;
+  };
+  slotTimes: string[];
+  durationMinutes: number;
+  tables: Array<{ id: string; name: string; seats: number }>;
+};
+
+export type RestaurantAvailability = {
+  success: boolean;
+  date: string;
+  time: string | null;
+  partySize: number;
+  timezone: string;
+  available: boolean;
+  slots?: Array<{ time: string; available: boolean; availableTableCount: number }>;
+  matchingTables: Array<{ name: string; seats: number }>;
+};
+
+export type RestaurantReservation = {
+  confirmationCode: string;
+  status: string;
+  date: string;
+  time: string;
+  partySize: number;
+  timezone: string;
+  formattedDate: string;
+  restaurant: { name: string; slug: string };
+  table: { name: string; seats: number };
+  guest: { name: string; phone: string; email: string | null };
+};
+
+export type HotelInfo = {
+  hotel: {
+    id: string;
+    name: string;
+    slug: string;
+    timezone: string;
+    phone: string | null;
+    address: string | null;
+  };
+  roomTypes: Array<{
+    id: string;
+    name: string;
+    slug: string;
+    maxGuests: number;
+    description: string | null;
+    roomCount: number;
+  }>;
+};
+
+export type HotelAvailability = {
+  success: boolean;
+  checkInDate: string;
+  checkOutDate: string;
+  nights: number;
+  guestCount: number;
+  available: boolean;
+  roomType: string | null;
+  roomTypes: Array<{
+    name: string;
+    slug: string;
+    maxGuests: number;
+    available: boolean;
+    availableRoomCount: number;
+  }>;
+};
+
+export type HotelReservation = {
+  confirmationCode: string;
+  status: string;
+  checkInDate: string;
+  checkOutDate: string;
+  nights: number;
+  guestCount: number;
+  hotel: { name: string; slug: string };
+  roomType: { name: string; slug: string };
+  room: { name: string };
+  guest: { name: string; phone: string; email: string | null };
+  formattedCheckIn: string;
+  formattedCheckOut: string;
+};
+
+export type ReservationListResponse<T> = {
+  reservations: T[];
+  range: { start: string; end: string; timezone: string };
+};
+
 export const api = {
   getServices(organizationSlug = ORGANIZATION_SLUG) {
     return request<ServicesResponse>(`/api/v1/public/${organizationSlug}/services`);
@@ -322,5 +419,103 @@ export const api = {
     }
 
     return body as CalendarAppointmentsResponse;
+  },
+
+  getRestaurant(slug = RESTAURANT_SLUG) {
+    return request<RestaurantInfo>(`/api/v1/public/restaurants/${slug}`);
+  },
+
+  getRestaurantAvailability(params: { date: string; partySize: number; time?: string }, slug = RESTAURANT_SLUG) {
+    const search = new URLSearchParams({
+      date: params.date,
+      partySize: String(params.partySize),
+    });
+    if (params.time) search.set('time', params.time);
+    return request<RestaurantAvailability>(
+      `/api/v1/public/restaurants/${slug}/availability?${search.toString()}`,
+    );
+  },
+
+  createRestaurantReservation(
+    payload: {
+      date: string;
+      time: string;
+      partySize: number;
+      guestName: string;
+      guestPhone: string;
+      guestEmail?: string;
+    },
+    slug = RESTAURANT_SLUG,
+  ) {
+    return request<RestaurantReservation>(`/api/v1/public/restaurants/${slug}/reservations`, {
+      method: 'POST',
+      body: JSON.stringify({ ...payload, source: 'WEB' }),
+    });
+  },
+
+  getHotel(slug = HOTEL_SLUG) {
+    return request<HotelInfo>(`/api/v1/public/hotels/${slug}`);
+  },
+
+  getHotelAvailability(
+    params: { checkInDate: string; checkOutDate: string; guestCount: number; roomType?: string },
+    slug = HOTEL_SLUG,
+  ) {
+    const search = new URLSearchParams({
+      checkInDate: params.checkInDate,
+      checkOutDate: params.checkOutDate,
+      guestCount: String(params.guestCount),
+    });
+    if (params.roomType) search.set('roomType', params.roomType);
+    return request<HotelAvailability>(
+      `/api/v1/public/hotels/${slug}/availability?${search.toString()}`,
+    );
+  },
+
+  createHotelReservation(
+    payload: {
+      checkInDate: string;
+      checkOutDate: string;
+      roomType: string;
+      guestCount: number;
+      guestName: string;
+      guestPhone: string;
+      guestEmail?: string;
+    },
+    slug = HOTEL_SLUG,
+  ) {
+    return request<HotelReservation>(`/api/v1/public/hotels/${slug}/reservations`, {
+      method: 'POST',
+      body: JSON.stringify({ ...payload, source: 'WEB' }),
+    });
+  },
+
+  async getTrackedReservations<T>(
+    kind: 'restaurants' | 'hotels',
+    params: { start: string; end: string; slug?: string },
+    init?: { signal?: AbortSignal },
+  ): Promise<ReservationListResponse<T>> {
+    const search = new URLSearchParams({
+      start: params.start,
+      end: params.end,
+    });
+    if (params.slug) search.set('slug', params.slug);
+    const response = await fetch(`/api/internal/${kind}/reservations?${search.toString()}`, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+      cache: 'no-store',
+      signal: init?.signal,
+    });
+    const body = (await response.json().catch(() => ({}))) as {
+      message?: string | string[];
+      error?: string;
+    };
+    if (!response.ok) {
+      const message = Array.isArray(body.message)
+        ? body.message.join(', ')
+        : body.message || body.error || `Request failed (${response.status})`;
+      throw new Error(message);
+    }
+    return body as ReservationListResponse<T>;
   },
 };

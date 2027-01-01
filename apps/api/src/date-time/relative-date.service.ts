@@ -78,6 +78,31 @@ export class RelativeDateService {
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
 
+  async resolveForTimezone(params: {
+    timezone: string;
+    expression: string;
+    referenceUtc?: string;
+    allowReferenceOverride?: boolean;
+  }): Promise<ResolveDateResult> {
+    const schedulingTimezone = this.organizationTime.assertValidTimezone(params.timezone);
+    const now = this.resolveReferenceInstant(
+      params.referenceUtc,
+      params.allowReferenceOverride === true,
+    );
+    const today = DateTime.fromJSDate(now, { zone: 'utc' }).setZone(schedulingTimezone).toISODate();
+    if (!today) {
+      return this.clarification(params.expression);
+    }
+    return this.finalizeResolution({
+      expression: params.expression,
+      today,
+      schedulingTimezone,
+      currentLocalTime: DateTime.fromJSDate(now, { zone: 'utc' })
+        .setZone(schedulingTimezone)
+        .toFormat('HH:mm'),
+    });
+  }
+
   async resolveExpression(params: {
     organizationSlug: string;
     expression: string;
@@ -105,6 +130,21 @@ export class RelativeDateService {
       now,
     });
     const today = context.current.localDate;
+    return this.finalizeResolution({
+      expression: params.expression,
+      today,
+      schedulingTimezone,
+      currentLocalTime: context.current.localTime,
+    });
+  }
+
+  private finalizeResolution(params: {
+    expression: string;
+    today: string;
+    schedulingTimezone: string;
+    currentLocalTime: string;
+  }): ResolveDateResult {
+    const { today, schedulingTimezone } = params;
     const normalized = this.normalizeExpression(params.expression);
 
     if (!normalized) {
@@ -141,8 +181,8 @@ export class RelativeDateService {
       timezone: schedulingTimezone,
       interpretation: resolved.interpretation,
       reference: {
-        currentLocalDate: context.current.localDate,
-        currentLocalTime: context.current.localTime,
+        currentLocalDate: today,
+        currentLocalTime: params.currentLocalTime,
       },
     };
   }

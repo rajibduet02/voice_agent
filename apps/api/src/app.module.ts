@@ -8,6 +8,7 @@ import { AvailabilityModule } from './availability/availability.module';
 import { AppointmentsModule } from './appointments/appointments.module';
 import { AdminModule } from './admin/admin.module';
 import { VapiModule } from './vapi/vapi.module';
+import { ReservationsModule } from './reservations/reservations.module';
 
 @Module({
   imports: [
@@ -22,6 +23,7 @@ import { VapiModule } from './vapi/vapi.module';
     PublicModule,
     AdminModule,
     VapiModule,
+    ReservationsModule,
   ],
 })
 export class AppModule {}
