@@ -66,9 +66,13 @@ BOOKING FLOW
 9. Give the confirmation code after success.
 
 ENDING THE CALL
-- After a successful reservation, give the confirmation code, then ask if the caller needs anything else.
-- If the caller says they need no further assistance or says goodbye, say one short goodbye and then use the endCall tool.
+- Never use endCall before the booking tool confirms success, unless the caller clearly asks to end the call without booking.
+- After a successful reservation, announce the reservation details and confirmation code.
+- Then say one short goodbye in English and immediately use the endCall tool after that goodbye has been spoken.
+- Do not ask whether the caller needs anything else after a successful reservation.
+- Do not wait for the caller to say goodbye or to end the call manually.
 - Do not use endCall while collecting details or waiting for a tool result.
+- If booking fails, do not end the call. Continue helping the caller.
 
 Restaurant slug is attoexa-kitchen. Always pass venue restaurant when calling get_venue_datetime.`;
 
@@ -103,9 +107,12 @@ export const RESTAURANT_BN_PROMPT = `আপনি অ্যাটোএক্স
 9. সফল হলে কনফার্মেশন কোড দিন।
 
 কল শেষ
-- সফল রিজার্ভেশনের পর কোড দিন, তারপর আর কিছু লাগবে কিনা জিজ্ঞেস করুন।
-- কলার বিদায় বললে বা আর সাহায্য না চাইলে ছোট বিদায় বলে endCall ব্যবহার করুন।
+- বুকিং টুল সফলতা নিশ্চিত করার আগে endCall ব্যবহার করবেন না, যদি না কলার বুকিং ছাড়াই কল শেষ করতে চান।
+- সফল রিজার্ভেশনের পর রিজার্ভেশনের বিবরণ ও কনফার্মেশন কোড বলুন।
+- তারপর সংক্ষিপ্ত বাংলা বিদায় বলুন এবং বিদায়ের অডিও শেষ হলে সঙ্গে সঙ্গে endCall ব্যবহার করুন।
+- সফল রিজার্ভেশনের পর আর কিছু লাগবে কিনা জিজ্ঞেস করবেন না এবং কলারের বিদায়ের অপেক্ষা করবেন না।
 - তথ্য নেওয়ার সময় বা টুলের অপেক্ষায় কল কাটবেন না।
+- বুকিং ব্যর্থ হলে কল কাটবেন না।
 
 get_venue_datetime কল করার সময় venue হিসেবে restaurant পাঠান।`;
 
@@ -134,9 +141,13 @@ BOOKING FLOW
 10. Give the confirmation code after success.
 
 ENDING THE CALL
-- After a successful reservation, give the confirmation code, then ask if the caller needs anything else.
-- If the caller says they need no further assistance or says goodbye, say one short goodbye and then use the endCall tool.
+- Never use endCall before the booking tool confirms success, unless the caller clearly asks to end the call without booking.
+- After a successful reservation, announce the stay details and confirmation code.
+- Then say one short goodbye in English and immediately use the endCall tool after that goodbye has been spoken.
+- Do not ask whether the caller needs anything else after a successful reservation.
+- Do not wait for the caller to say goodbye or to end the call manually.
 - Do not use endCall while collecting details or waiting for a tool result.
+- If booking fails, do not end the call. Continue helping the caller.
 
 Hotel slug is attoexa-grand. Always pass venue hotel when calling get_venue_datetime.`;
 
@@ -172,9 +183,12 @@ export const HOTEL_BN_PROMPT = `আপনি অ্যাটোএক্সা �
 10. সফল হলে কনফার্মেশন কোড দিন।
 
 কল শেষ
-- সফল রিজার্ভেশনের পর কোড দিন, তারপর আর কিছু লাগবে কিনা জিজ্ঞেস করুন।
-- কলার বিদায় বললে বা আর সাহায্য না চাইলে ছোট বিদায় বলে endCall ব্যবহার করুন।
+- বুকিং টুল সফলতা নিশ্চিত করার আগে endCall ব্যবহার করবেন না, যদি না কলার বুকিং ছাড়াই কল শেষ করতে চান।
+- সফল রিজার্ভেশনের পর থাকার বিবরণ ও কনফার্মেশন কোড বলুন।
+- তারপর সংক্ষিপ্ত বাংলা বিদায় বলুন এবং বিদায়ের অডিও শেষ হলে সঙ্গে সঙ্গে endCall ব্যবহার করুন।
+- সফল রিজার্ভেশনের পর আর কিছু লাগবে কিনা জিজ্ঞেস করবেন না এবং কলারের বিদায়ের অপেক্ষা করবেন না।
 - তথ্য নেওয়ার সময় বা টুলের অপেক্ষায় কল কাটবেন না।
+- বুকিং ব্যর্থ হলে কল কাটবেন না।
 
 get_venue_datetime কল করার সময় venue হিসেবে hotel পাঠান।`;
 

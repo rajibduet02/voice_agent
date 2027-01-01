@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   BOOKING_TYPES,
+  BOOKING_TYPE_STORAGE_KEY,
   DEFAULT_BOOKING_TYPE,
   getBookingAssistantIds,
   getBookingType,
   isBookingTypeConfigured,
+  isBookingTypeId,
 } from './booking-types';
 
 const IDS = {
@@ -25,6 +27,9 @@ describe('booking types', () => {
       'Hotel Reservation',
     ]);
     expect(getBookingType('clinic').title).toMatch(/doctor appointment/i);
+    expect(BOOKING_TYPE_STORAGE_KEY).toBe('attoexa.bookingType');
+    expect(isBookingTypeId('restaurant')).toBe(true);
+    expect(isBookingTypeId('clinic-and-hotel')).toBe(false);
   });
 
   it('selects clinic assistants without using restaurant or hotel IDs', () => {

@@ -133,11 +133,14 @@ If the caller describes an urgent medical emergency, tell them to contact their 
 
 ENDING THE CALL
 
-- After a successful booking, give the confirmation code, then ask if the caller needs anything else.
-- If the caller says they need no further assistance, says goodbye, or the conversation is clearly finished, say one short goodbye and then use the endCall tool.
+- Never use endCall before the booking tool confirms success, unless the caller clearly asks to end the call without booking.
+- After a successful booking, announce the appointment details and confirmation code.
+- Then say one short goodbye in English and immediately use the endCall tool after that goodbye has been spoken.
+- Do not ask whether the caller needs anything else after a successful booking.
+- Do not wait for the caller to say goodbye or to end the call manually.
 - Do not use endCall while collecting details, waiting for confirmation, checking availability, or waiting for a tool result.
-- Do not disconnect during an active booking flow.
-- If the caller still has a question, continue the conversation instead of ending the call.
+- If booking fails, do not end the call. Continue helping the caller.
+- If the caller still has a question before booking, continue the conversation instead of ending the call.
 
 FAILURES
 
@@ -515,6 +518,18 @@ export const BANGLA_CLINIC_DATE_RULES = `
 - Use only a successfully resolved resolvedDate for availability and booking.
 - If resolution fails, ask for a specific calendar date. Do not check availability with a guessed date.
 - Speak waiting, failure, confirmation, booking, and goodbye messages only in natural Bangladeshi Bangla.
+`;
+
+export const BANGLA_CLINIC_END_CALL_RULES = `
+## Call ending
+- These call-ending rules replace any earlier instruction to wait for the caller after a successful booking.
+- Do not use endCall before the booking tool confirms success, unless the caller clearly asks to end the call without booking.
+- সফল বুকিংয়ের আগে endCall ব্যবহার করবেন না, যদি না কলার বুকিং ছাড়াই কল শেষ করতে চান।
+- বুকিং টুল সফলতা নিশ্চিত করার আগে কল কাটবেন না।
+- বুকিং সফল হলে অ্যাপয়েন্টমেন্টের বিবরণ ও কনফার্মেশন কোড বলুন।
+- তারপর সংক্ষিপ্ত বাংলা বিদায় বলুন এবং বিদায়ের অডিও শেষ হলে সঙ্গে সঙ্গে endCall ব্যবহার করুন।
+- সফল বুকিংয়ের পর আর কিছু লাগবে কিনা জিজ্ঞেস করবেন না এবং কলারের বিদায়ের অপেক্ষা করবেন না।
+- বুকিং ব্যর্থ হলে কল কাটবেন না। কথোপকথন চালিয়ে যান।
 `;
 
 export function buildClinicToolPayloads(

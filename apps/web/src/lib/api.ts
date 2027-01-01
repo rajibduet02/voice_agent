@@ -1,3 +1,4 @@
+import { formatApiErrorMessage } from '@/lib/api-error';
 import { getNormalizedPublicEnv } from '@/lib/env/public-env';
 
 export const ORGANIZATION_SLUG = getNormalizedPublicEnv().organizationSlug;
@@ -190,13 +191,11 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
   const body = (await response.json().catch(() => ({}))) as {
     message?: string | string[];
-    error?: string;
+    error?: unknown;
   };
 
   if (!response.ok) {
-    const message = Array.isArray(body.message)
-      ? body.message.join(', ')
-      : body.message || body.error || `Request failed (${response.status})`;
+    const message = formatApiErrorMessage(body, response.status);
     if (process.env.NODE_ENV !== 'production') {
       console.error('[api] Upstream error', {
         apiHost: safeApiHost(apiUrl),
@@ -240,10 +239,13 @@ export type RestaurantAvailability = {
 };
 
 export type RestaurantReservation = {
+  id?: string;
   confirmationCode: string;
   status: string;
+  source?: string;
   date: string;
   time: string;
+  durationMinutes?: number;
   partySize: number;
   timezone: string;
   formattedDate: string;
@@ -289,12 +291,15 @@ export type HotelAvailability = {
 };
 
 export type HotelReservation = {
+  id?: string;
   confirmationCode: string;
   status: string;
+  source?: string;
   checkInDate: string;
   checkOutDate: string;
   nights: number;
   guestCount: number;
+  timezone?: string;
   hotel: { name: string; slug: string };
   roomType: { name: string; slug: string };
   room: { name: string };
@@ -406,16 +411,13 @@ export const api = {
 
     const body = (await response.json().catch(() => ({}))) as {
       message?: string | string[];
-      error?: string;
+      error?: unknown;
       appointments?: CalendarAppointmentItem[];
       range?: CalendarAppointmentsResponse['range'];
     };
 
     if (!response.ok) {
-      const message = Array.isArray(body.message)
-        ? body.message.join(', ')
-        : body.message || body.error || `Request failed (${response.status})`;
-      throw new Error(message);
+      throw new Error(formatApiErrorMessage(body, response.status));
     }
 
     return body as CalendarAppointmentsResponse;
@@ -508,13 +510,10 @@ export const api = {
     });
     const body = (await response.json().catch(() => ({}))) as {
       message?: string | string[];
-      error?: string;
+      error?: unknown;
     };
     if (!response.ok) {
-      const message = Array.isArray(body.message)
-        ? body.message.join(', ')
-        : body.message || body.error || `Request failed (${response.status})`;
-      throw new Error(message);
+      throw new Error(formatApiErrorMessage(body, response.status));
     }
     return body as ReservationListResponse<T>;
   },

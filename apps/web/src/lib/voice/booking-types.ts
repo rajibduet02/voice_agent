@@ -13,6 +13,12 @@ export type BookingTypeConfig = {
 
 export const DEFAULT_BOOKING_TYPE: BookingTypeId = 'clinic';
 
+export const BOOKING_TYPE_STORAGE_KEY = 'attoexa.bookingType';
+
+export function isBookingTypeId(value: unknown): value is BookingTypeId {
+  return value === 'clinic' || value === 'restaurant' || value === 'hotel';
+}
+
 export const BOOKING_TYPES: BookingTypeConfig[] = [
   {
     id: 'clinic',

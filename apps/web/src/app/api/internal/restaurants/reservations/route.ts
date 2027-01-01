@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { formatApiErrorMessage } from '@/lib/api-error';
 import { safeBackendHost, serverEnv } from '@/lib/env/server-env';
 
 function jsonError(status: number, error: string, message?: string) {
@@ -25,7 +26,7 @@ export async function GET(request: NextRequest) {
     return jsonError(400, 'validation_error', 'Query parameters start and end are required ISO timestamps.');
   }
 
-  const upstreamUrl = `${apiBase}/api/v1/admin/restaurants/${encodeURIComponent(slug)}/reservations?start=${encodeURIComponent(start)}&end=${encodeURIComponent(end)}`;
+  const upstreamUrl = `${apiBase}/api/v1/public/restaurants/${encodeURIComponent(slug)}/reservations?start=${encodeURIComponent(start)}&end=${encodeURIComponent(end)}`;
   try {
     const upstream = await fetch(upstreamUrl, {
       method: 'GET',
@@ -33,6 +34,19 @@ export async function GET(request: NextRequest) {
       cache: 'no-store',
     });
     const body = await upstream.text();
+    if (!upstream.ok) {
+      let parsed: unknown = {};
+      try {
+        parsed = body ? JSON.parse(body) : {};
+      } catch {
+        parsed = {};
+      }
+      return jsonError(
+        upstream.status,
+        'upstream_error',
+        formatApiErrorMessage(parsed, upstream.status),
+      );
+    }
     return new NextResponse(body, {
       status: upstream.status,
       headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },

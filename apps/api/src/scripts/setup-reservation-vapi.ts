@@ -18,6 +18,7 @@ import {
 import {
   BANGLA_CLINIC_ASSISTANT_ID,
   BANGLA_CLINIC_DATE_RULES,
+  BANGLA_CLINIC_END_CALL_RULES,
   buildClinicToolPayloads,
 } from '../modules/vapi/vapi-assistant.config';
 import { VapiHttpClient } from '../modules/vapi/vapi-http.client';
@@ -323,9 +324,29 @@ async function main() {
     mayaMessages[0] && typeof mayaMessages[0] === 'object' && mayaMessages[0] !== null
       ? String((mayaMessages[0] as { content?: unknown }).content ?? '')
       : '';
-  const nextPrompt = currentPrompt.includes('## Date authority')
-    ? currentPrompt
-    : `${currentPrompt.trim()}\n${BANGLA_CLINIC_DATE_RULES}`;
+  let nextPrompt = currentPrompt.trim();
+  nextPrompt = nextPrompt.replace(
+    'When the caller is finished or says they need no further assistance, say one short Bangla goodbye, then use endCall.',
+    'After a successful booking, announce the appointment details and confirmation code in Bangla, say one short Bangla goodbye, and immediately use endCall after that goodbye. Do not wait for the caller to end the call. Never use endCall before the booking tool confirms success, unless the caller clearly asks to end the call without booking.',
+  );
+  nextPrompt = nextPrompt.replace(
+    /### Ending the call[\s\S]*?(?=\n### |\n## |$)/,
+    `### Ending the call
+- After a successful booking, announce the appointment details and confirmation code in Bangla.
+- Then say one short Bangla goodbye and immediately use endCall after that goodbye has been spoken.
+- Do not ask whether the caller needs anything else after a successful booking.
+- Do not wait for the caller to say goodbye or to end the call manually.
+- Never use endCall before the booking tool confirms success, unless the caller clearly asks to end the call without booking.
+- Do not use endCall while collecting details, waiting for confirmation, checking availability, or waiting for a tool result.
+- If booking fails, do not end the call.
+`,
+  );
+  if (!nextPrompt.includes('## Date authority')) {
+    nextPrompt = `${nextPrompt}\n${BANGLA_CLINIC_DATE_RULES}`;
+  }
+  if (!nextPrompt.includes('## Call ending')) {
+    nextPrompt = `${nextPrompt}\n${BANGLA_CLINIC_END_CALL_RULES}`;
+  }
   await vapiRequest(
     env.VAPI_API_BASE_URL,
     env.VAPI_PRIVATE_KEY,

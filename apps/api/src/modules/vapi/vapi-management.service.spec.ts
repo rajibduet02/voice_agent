@@ -200,7 +200,11 @@ describe('Vapi provisioning', () => {
     expect(ASSISTANT_SYSTEM_PROMPT).toContain('resolve_appointment_date');
     expect(ASSISTANT_SYSTEM_PROMPT).toContain('Never assume the current date');
     expect(ASSISTANT_SYSTEM_PROMPT).toContain('use the endCall tool');
-    expect(ASSISTANT_SYSTEM_PROMPT).toContain('Do not disconnect during an active booking flow');
+    expect(ASSISTANT_SYSTEM_PROMPT).toContain('immediately use the endCall tool');
+    expect(ASSISTANT_SYSTEM_PROMPT).toContain('Do not wait for the caller to say goodbye');
+    expect(ASSISTANT_SYSTEM_PROMPT).toContain(
+      'Never use endCall before the booking tool confirms success',
+    );
 
     const saved = JSON.parse(
       readFileSync(path.join(repoRoot, '.vapi', 'resources.local.json'), 'utf8'),

@@ -23,12 +23,12 @@ import {
 } from '@/lib/voice/assistant-selection';
 import {
   BOOKING_TYPES,
-  DEFAULT_BOOKING_TYPE,
   getBookingAssistantIds,
   getBookingType,
   isBookingTypeConfigured,
   type BookingTypeId,
 } from '@/lib/voice/booking-types';
+import { useBookingType } from '@/lib/voice/use-booking-type';
 
 type CallStatus = VoiceVisualStatus;
 
@@ -81,7 +81,7 @@ export function VoiceAgent() {
   const [interimTranscript, setInterimTranscript] = useState('');
   const [messages, setMessages] = useState<TranscriptItem[]>([]);
   const [language, setLanguage] = useState<VoiceLanguage>('en');
-  const [bookingType, setBookingType] = useState<BookingTypeId>(DEFAULT_BOOKING_TYPE);
+  const [bookingType, setBookingType, bookingTypeReady] = useBookingType();
 
   // Explicit static NEXT_PUBLIC reads for configuration checks (via publicEnv module).
   const normalized = getNormalizedPublicEnv();
@@ -492,7 +492,7 @@ export function VoiceAgent() {
             <select
               id="booking-type"
               value={bookingType}
-              disabled={languageLocked}
+              disabled={languageLocked || !bookingTypeReady}
               onChange={(event) => selectBookingType(event.target.value as BookingTypeId)}
               className="w-full rounded-xl border border-border bg-card px-3 py-2.5 text-sm font-semibold text-foreground shadow-[var(--shadow)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
             >

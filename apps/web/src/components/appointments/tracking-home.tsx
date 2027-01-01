@@ -1,18 +1,23 @@
 'use client';
 
-import { useState } from 'react';
 import { AppointmentCalendar } from '@/components/appointments/appointment-calendar';
 import { ReservationTracker } from '@/components/appointments/reservation-tracker';
 import { BookingTypeSelect } from '@/components/booking/booking-type-select';
-import { DEFAULT_BOOKING_TYPE, type BookingTypeId } from '@/lib/voice/booking-types';
+import { useBookingType } from '@/lib/voice/use-booking-type';
 
 export function TrackingHome() {
-  const [bookingType, setBookingType] = useState<BookingTypeId>(DEFAULT_BOOKING_TYPE);
+  const [bookingType, setBookingType, ready] = useBookingType();
 
   return (
     <div className="space-y-6">
       <BookingTypeSelect value={bookingType} onChange={setBookingType} />
-      {bookingType === 'clinic' ? <AppointmentCalendar /> : <ReservationTracker bookingType={bookingType} />}
+      {!ready ? (
+        <p className="text-sm text-muted-foreground">Loading booking calendar…</p>
+      ) : bookingType === 'clinic' ? (
+        <AppointmentCalendar />
+      ) : (
+        <ReservationTracker key={bookingType} bookingType={bookingType} />
+      )}
     </div>
   );
 }
