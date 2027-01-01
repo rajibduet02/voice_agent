@@ -8,11 +8,7 @@ import {
   buildToolSpokenMessages,
 } from './vapi-assistant.config';
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-describe('shared Vapi tool spoken messages', () => {
+describe('language-specific Vapi tool spoken messages', () => {
   it('keeps the English request-start and request-failed copy unchanged', () => {
     expect(TOOL_SPOKEN_MESSAGES.currentDateTime.startEn).toBe(
       'Let me confirm the clinic’s current date and time.',
@@ -38,45 +34,58 @@ describe('shared Vapi tool spoken messages', () => {
     expect(TOOL_SPOKEN_MESSAGES.booking.failedEn).toBe('I couldn’t complete the booking.');
   });
 
-  it('adds Bangla contents on the shared tools without replacing English', () => {
-    const messages = buildToolSpokenMessages(TOOL_SPOKEN_MESSAGES.availability);
+  it('uses English-only spoken messages on English tools', () => {
+    const messages = buildToolSpokenMessages(TOOL_SPOKEN_MESSAGES.availability, 'en');
     expect(messages[0]).toMatchObject({
       type: 'request-start',
-      contents: [
-        { type: 'text', language: 'en', text: 'Let me check the schedule.' },
-        { type: 'text', language: 'bn', text: 'শিডিউলটা একটু দেখছি।' },
-      ],
+      content: 'Let me check the schedule.',
     });
     expect(messages[1]).toMatchObject({
       type: 'request-failed',
-      contents: [
-        { type: 'text', language: 'en', text: 'I couldn’t check the schedule right now.' },
-        { type: 'text', language: 'bn', text: 'এই মুহূর্তে শিডিউল চেক করা যাচ্ছে না।' },
-      ],
+      content: 'I couldn’t check the schedule right now.',
     });
   });
 
-  it('attaches bilingual messages while keeping tool function names stable', () => {
+  it('uses Bangla-only spoken messages on Bangla tools', () => {
+    const messages = buildToolSpokenMessages(TOOL_SPOKEN_MESSAGES.availability, 'bn');
+    expect(messages[0]).toMatchObject({
+      type: 'request-start',
+      content: 'শিডিউলটা একটু দেখছি।',
+    });
+    expect(messages[1]).toMatchObject({
+      type: 'request-failed',
+      content: 'এই মুহূর্তে শিডিউল চেক করা যাচ্ছে না।',
+    });
+  });
+
+  it('attaches language-specific messages while keeping tool function names stable', () => {
     const url = 'https://example.com/api/v1/vapi/tools';
     const credentialId = 'cred-test';
-    const payloads = [
+    const englishPayloads = [
       buildCurrentDateTimeToolPayload(url, credentialId),
       buildResolveDateToolPayload(url, credentialId),
       buildAvailabilityToolPayload(url, credentialId),
       buildNextAvailabilityToolPayload(url, credentialId),
       buildBookingToolPayload(url, credentialId),
     ];
-    for (const payload of payloads) {
+    const banglaPayloads = [
+      buildCurrentDateTimeToolPayload(url, credentialId, 'bn'),
+      buildResolveDateToolPayload(url, credentialId, 'bn'),
+      buildAvailabilityToolPayload(url, credentialId, 'bn'),
+      buildNextAvailabilityToolPayload(url, credentialId, 'bn'),
+      buildBookingToolPayload(url, credentialId, 'bn'),
+    ];
+    for (const payload of englishPayloads) {
       expect(payload.server).toEqual({ url, credentialId });
       expect(payload.messages).toHaveLength(2);
-      const start = payload.messages?.[0];
-      const failed = payload.messages?.[1];
-      const startContents = Array.isArray(start?.contents) ? start.contents : [];
-      const failedContents = Array.isArray(failed?.contents) ? failed.contents : [];
-      expect(startContents.some((item) => isRecord(item) && item.language === 'en')).toBe(true);
-      expect(startContents.some((item) => isRecord(item) && item.language === 'bn')).toBe(true);
-      expect(failedContents.some((item) => isRecord(item) && item.language === 'en')).toBe(true);
-      expect(failedContents.some((item) => isRecord(item) && item.language === 'bn')).toBe(true);
+      expect(payload.messages?.[0]?.content).toMatch(/[A-Za-z]/);
+      expect(payload.messages?.[1]?.content).toMatch(/[A-Za-z]/);
+      expect(payload.function.description?.includes('[bn]')).toBe(false);
+    }
+    for (const payload of banglaPayloads) {
+      expect(payload.function.description?.startsWith('[bn]')).toBe(true);
+      expect(payload.messages?.[0]?.content).toMatch(/[\u0980-\u09FF]/);
+      expect(payload.messages?.[1]?.content).toMatch(/[\u0980-\u09FF]/);
     }
   });
 });

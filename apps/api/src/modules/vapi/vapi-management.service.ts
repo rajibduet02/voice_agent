@@ -459,6 +459,9 @@ export class VapiManagementService {
   }
 
   private toolMatches(tool: VapiTool, stableName: string, llmFunctionName: string): boolean {
+    if (tool.function?.description?.includes('[bn]')) {
+      return false;
+    }
     if (tool.name === stableName) {
       return true;
     }

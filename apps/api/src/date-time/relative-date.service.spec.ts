@@ -110,4 +110,99 @@ describe('RelativeDateService', () => {
       dayName: 'Sunday',
     });
   });
+
+  it('resolves Bangla relative dates, digits, months, and spoken dates', async () => {
+    await expect(resolve('আজ')).resolves.toMatchObject({
+      success: true,
+      resolvedDate: '2026-08-08',
+    });
+    await expect(resolve('কাল')).resolves.toMatchObject({
+      success: true,
+      resolvedDate: '2026-08-09',
+    });
+    await expect(resolve('আমি কাল।')).resolves.toMatchObject({
+      success: true,
+      resolvedDate: '2026-08-09',
+    });
+    await expect(resolve('আগামীকাল')).resolves.toMatchObject({
+      success: true,
+      resolvedDate: '2026-08-09',
+    });
+    await expect(resolve('আগামীকালকে আমি চাইতেছি')).resolves.toMatchObject({
+      success: true,
+      resolvedDate: '2026-08-09',
+    });
+    await expect(resolve('পরশু')).resolves.toMatchObject({
+      success: true,
+      resolvedDate: '2026-08-10',
+    });
+    await expect(resolve('আগামী সোমবার')).resolves.toMatchObject({
+      success: true,
+      resolvedDate: '2026-08-10',
+    });
+    await expect(resolve('দুই দিন পর')).resolves.toMatchObject({
+      success: true,
+      resolvedDate: '2026-08-10',
+    });
+    await expect(resolve('২ দিন পর')).resolves.toMatchObject({
+      success: true,
+      resolvedDate: '2026-08-10',
+    });
+    await expect(resolve('দোসরা জানুয়ারি')).resolves.toMatchObject({
+      success: true,
+      resolvedDate: '2027-01-02',
+    });
+    await expect(resolve('২ জানুয়ারি')).resolves.toMatchObject({
+      success: true,
+      resolvedDate: '2027-01-02',
+    });
+    await expect(resolve('জানুয়ারির দোসরা')).resolves.toMatchObject({
+      success: true,
+      resolvedDate: '2027-01-02',
+    });
+    await expect(resolve('tomorrow')).resolves.toMatchObject({
+      success: true,
+      resolvedDate: '2026-08-09',
+    });
+    await expect(resolve('next day')).resolves.toMatchObject({
+      success: true,
+      resolvedDate: '2026-08-09',
+    });
+    await expect(resolve('day after tomorrow')).resolves.toMatchObject({
+      success: true,
+      resolvedDate: '2026-08-10',
+    });
+  });
+
+  it('rolls Bangla January dates into the next year and rejects explicit past years', async () => {
+    const lateDecemberUtc = new Date('2026-12-28T12:00:00.000Z');
+    const lateDecemberTime = new OrganizationTimeService(
+      prisma as never,
+      new FixedClock(lateDecemberUtc),
+    );
+    const lateDecemberService = new RelativeDateService(
+      lateDecemberTime,
+      new FixedClock(lateDecemberUtc),
+    );
+    const rolled = await lateDecemberService.resolveExpression({
+      organizationSlug: 'carepoint-clinic',
+      expression: 'দোসরা জানুয়ারি',
+      allowReferenceOverride: true,
+      referenceUtc: lateDecemberUtc.toISOString(),
+    });
+    expect(rolled).toMatchObject({
+      success: true,
+      resolvedDate: '2027-01-02',
+    });
+    const past = await lateDecemberService.resolveExpression({
+      organizationSlug: 'carepoint-clinic',
+      expression: 'দোসরা জানুয়ারি ২০২৬',
+      allowReferenceOverride: true,
+      referenceUtc: lateDecemberUtc.toISOString(),
+    });
+    expect(past).toMatchObject({
+      success: false,
+      pastDate: true,
+    });
+  });
 });

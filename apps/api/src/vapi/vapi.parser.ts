@@ -77,7 +77,8 @@ export function parseCheckAvailabilityArgs(
   if (!/^\d{4}-\d{2}-\d{2}$/.test(rawDate)) {
     return {
       dateResolutionRequired: true,
-      message: 'Resolve the requested date before checking availability.',
+      message:
+        'Resolve the requested date before checking availability. Use only the resolvedDate returned by resolve_appointment_date. Do not invent a year.',
     };
   }
 

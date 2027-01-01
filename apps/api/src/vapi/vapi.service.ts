@@ -461,7 +461,8 @@ export class VapiService {
       return {
         success: false,
         dateResolutionRequired: true,
-        message: 'Resolve the requested date before checking availability.',
+        message:
+          'Resolve the requested date before checking availability. Use only the resolvedDate returned by resolve_reservation_date. Do not invent a year.',
         available: false,
       };
     }
@@ -534,7 +535,8 @@ export class VapiService {
       return {
         success: false,
         dateResolutionRequired: true,
-        message: 'Resolve the requested dates before checking availability.',
+        message:
+          'Resolve the requested dates before checking availability. Use only the resolvedDate returned by resolve_reservation_date. Do not invent a year.',
         available: false,
       };
     }

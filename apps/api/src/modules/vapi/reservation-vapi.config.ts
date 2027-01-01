@@ -1,4 +1,9 @@
-import { buildServerConfig, buildToolSpokenMessages } from './vapi-assistant.config';
+import {
+  SpokenLanguage,
+  ToolSpokenCopy,
+  buildServerConfig,
+  buildToolSpokenMessages,
+} from './vapi-assistant.config';
 import { CreateFunctionToolPayload } from './vapi-management.types';
 
 export const RESTAURANT_TOOL_NAMES = {
@@ -28,11 +33,13 @@ const DATE_RULES = `
 TIME AND DATE AUTHORITY
 - The venue timezone is Asia/Dhaka.
 - Never assume the current date or time from your own model knowledge. The year is whatever get_venue_datetime returns.
+- Never guess the year or invent a YYYY-MM-DD date.
 - Call get_venue_datetime when the current date or time is needed.
-- When the caller says today, tomorrow, day after tomorrow, this Sunday, next Monday, or another relative date, call resolve_reservation_date.
-- Dates passed to availability tools must always use YYYY-MM-DD.
+- When the caller says today, tomorrow, next day, day after tomorrow, this Sunday, next Monday, or another relative date, call resolve_reservation_date.
+- Pass the caller’s original date words to resolve_reservation_date.
+- Dates passed to availability tools must always use YYYY-MM-DD from a successful resolve_reservation_date result.
 - Do not send relative date phrases to availability tools.
-- If date resolution fails, ask for a specific calendar date.
+- If date resolution fails, ask for a specific calendar date. Do not check availability with a guessed date.
 `;
 
 export const RESTAURANT_EN_PROMPT = `You are the AttoExa Kitchen restaurant reservation voice assistant.
@@ -73,10 +80,11 @@ export const RESTAURANT_BN_PROMPT = `আপনি অ্যাটোএক্স
 - ভেন্যুর টাইমজোন Asia/Dhaka।
 - নিজের জানা তারিখ বা সময় ধরে নেবেন না। বছর হবে get_venue_datetime যা ফেরত দেয়, তা-ই।
 - বর্তমান তারিখ বা সময় লাগলে get_venue_datetime কল করুন।
-- কলার আজ, আগামীকাল, পরশু, এই রবিবার, আগামী সোমবার বা অন্য আপেক্ষিক তারিখ বললে resolve_reservation_date কল করুন।
-- অ্যাভেইলেবিলিটি টুলে তারিখ সবসময় YYYY-MM-DD হতে হবে।
+- কলার আজ, কাল, আগামীকাল, পরশু, আগামী সোমবার, দুই দিন পর, দোসরা জানুয়ারি বা অন্য আপেক্ষিক তারিখ বললে resolve_reservation_date কল করুন।
+- কলারের বলা তারিখের শব্দই টুলে পাঠান। বছর নিজে অনুমান করবেন না এবং YYYY-MM-DD তারিখ বানাবেন না।
+- অ্যাভেইলেবিলিটি ও বুকিংয়ে শুধু সফলভাবে রিজলভ হওয়া resolvedDate ব্যবহার করুন।
 - টুল আর্গুমেন্ট ইংরেজি ফরম্যাটে পাঠান।
-- তারিখ রিজলভ না হলে নির্দিষ্ট ক্যালেন্ডার তারিখ জিজ্ঞেস করুন।
+- তারিখ রিজলভ না হলে নির্দিষ্ট ক্যালেন্ডার তারিখ জিজ্ঞেস করুন। অনুমান করা তারিখ দিয়ে অ্যাভেইলেবিলিটি চেক করবেন না।
 
 কথোপকথন
 - সবসময় স্বাভাবিক বাংলাদেশি বাংলায় কথা বলুন। অপেক্ষা, ত্রুটি, নিশ্চিতকরণ এবং বুকিং ফলাফলও বাংলায় বলুন।
@@ -140,10 +148,11 @@ export const HOTEL_BN_PROMPT = `আপনি অ্যাটোএক্সা �
 - ভেন্যুর টাইমজোন Asia/Dhaka।
 - নিজের জানা তারিখ বা সময় ধরে নেবেন না। বছর হবে get_venue_datetime যা ফেরত দেয়, তা-ই।
 - বর্তমান তারিখ বা সময় লাগলে get_venue_datetime কল করুন।
-- কলার আজ, আগামীকাল, পরশু বা অন্য আপেক্ষিক তারিখ বললে resolve_reservation_date কল করুন।
-- অ্যাভেইলেবিলিটি টুলে তারিখ সবসময় YYYY-MM-DD হতে হবে।
+- কলার আজ, কাল, আগামীকাল, পরশু, আগামী সোমবার, দুই দিন পর, দোসরা জানুয়ারি বা অন্য আপেক্ষিক তারিখ বললে resolve_reservation_date কল করুন।
+- কলারের বলা তারিখের শব্দই টুলে পাঠান। বছর নিজে অনুমান করবেন না এবং YYYY-MM-DD তারিখ বানাবেন না।
+- অ্যাভেইলেবিলিটি ও বুকিংয়ে শুধু সফলভাবে রিজলভ হওয়া resolvedDate ব্যবহার করুন।
 - টুল আর্গুমেন্ট ইংরেজি ফরম্যাটে পাঠান।
-- তারিখ রিজলভ না হলে নির্দিষ্ট ক্যালেন্ডার তারিখ জিজ্ঞেস করুন।
+- তারিখ রিজলভ না হলে নির্দিষ্ট ক্যালেন্ডার তারিখ জিজ্ঞেস করুন। অনুমান করা তারিখ দিয়ে অ্যাভেইলেবিলিটি চেক করবেন না।
 
 কথোপকথন
 - সবসময় স্বাভাবিক বাংলাদেশি বাংলায় কথা বলুন। অপেক্ষা, ত্রুটি, নিশ্চিতকরণ এবং বুকিং ফলাফলও বাংলায় বলুন।
@@ -176,14 +185,15 @@ function tool(
   required: string[],
   toolsUrl: string,
   credentialId: string | undefined,
-  copy: { startEn: string; failedEn: string; startBn: string; failedBn: string },
+  copy: ToolSpokenCopy,
+  language: SpokenLanguage,
 ): CreateFunctionToolPayload {
   return {
     type: 'function',
     async: false,
     function: {
       name,
-      description,
+      description: language === 'bn' ? `[bn] ${description}` : description,
       parameters: {
         type: 'object',
         properties,
@@ -191,13 +201,14 @@ function tool(
       },
     },
     server: buildServerConfig(toolsUrl, credentialId),
-    messages: buildToolSpokenMessages(copy),
+    messages: buildToolSpokenMessages(copy, language),
   };
 }
 
 export function buildReservationToolPayloads(
   toolsUrl: string,
   credentialId?: string,
+  language: SpokenLanguage = 'en',
 ): CreateFunctionToolPayload[] {
   return [
     tool(
@@ -215,14 +226,16 @@ export function buildReservationToolPayloads(
         startBn: 'আজকের তারিখ ও সময়টা একটু নিশ্চিত করছি।',
         failedBn: 'এই মুহূর্তে সময়টা নিশ্চিত করা যাচ্ছে না।',
       },
+      language,
     ),
     tool(
       RESTAURANT_TOOL_NAMES.resolveDate,
-      'Resolve relative or natural-language dates such as tomorrow or next Monday into YYYY-MM-DD. Call this before availability checks for relative dates.',
+      'Resolve relative or natural-language dates such as tomorrow, next Monday, কাল, আগামীকাল, পরশু, আগামী সোমবার, দুই দিন পর, or দোসরা জানুয়ারি into YYYY-MM-DD. Call this before availability checks for relative dates. Never invent a year.',
       {
         dateExpression: {
           type: 'string',
-          description: 'Natural date expression such as tomorrow, next Monday, or January 5.',
+          description:
+            'Natural date expression such as tomorrow, next Monday, January 5, কাল, আগামীকাল, পরশু, or দোসরা জানুয়ারি. Pass the caller’s original words.',
         },
       },
       ['dateExpression'],
@@ -234,6 +247,7 @@ export function buildReservationToolPayloads(
         startBn: 'তারিখটা একটু নিশ্চিত করছি।',
         failedBn: 'তারিখটা নিশ্চিত করা যায়নি। আপনি কি একটি নির্দিষ্ট তারিখ বলতে পারবেন?',
       },
+      language,
     ),
     tool(
       RESTAURANT_TOOL_NAMES.availability,
@@ -252,6 +266,7 @@ export function buildReservationToolPayloads(
         startBn: 'টেবিল খালি আছে কিনা দেখছি।',
         failedBn: 'এই মুহূর্তে টেবিলের খালি সময় দেখা যাচ্ছে না।',
       },
+      language,
     ),
     tool(
       RESTAURANT_TOOL_NAMES.booking,
@@ -273,6 +288,7 @@ export function buildReservationToolPayloads(
         startBn: 'টেবিলটা এখন রিজার্ভ করছি।',
         failedBn: 'রিজার্ভেশন সম্পন্ন করা যায়নি।',
       },
+      language,
     ),
     tool(
       HOTEL_TOOL_NAMES.availability,
@@ -292,6 +308,7 @@ export function buildReservationToolPayloads(
         startBn: 'রুম খালি আছে কিনা দেখছি।',
         failedBn: 'এই মুহূর্তে রুমের খালি অবস্থা দেখা যাচ্ছে না।',
       },
+      language,
     ),
     tool(
       HOTEL_TOOL_NAMES.booking,
@@ -314,6 +331,7 @@ export function buildReservationToolPayloads(
         startBn: 'রুমটা এখন রিজার্ভ করছি।',
         failedBn: 'রিজার্ভেশন সম্পন্ন করা যায়নি।',
       },
+      language,
     ),
   ];
 }

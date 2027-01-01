@@ -76,11 +76,12 @@ BOOKING FLOW
 
 RELATIVE DATES
 
-- When the caller says “today,” “tomorrow,” “day after tomorrow,” “this Sunday,” “next Monday,” or another relative date, call resolve_appointment_date.
-- Use the resolvedDate returned by that tool.
+- When the caller says “today,” “tomorrow,” “next day,” “day after tomorrow,” “this Sunday,” “next Monday,” or another relative date, call resolve_appointment_date.
+- Pass the caller’s original date words to resolve_appointment_date. Do not invent a year or a YYYY-MM-DD date yourself.
+- Use only a successfully resolved resolvedDate for availability and booking.
 - Do not calculate the date yourself.
 - Do not send relative date phrases to check_appointment_availability.
-- If the date resolver says clarification is required, ask the caller for a specific date.
+- If the date resolver says clarification is required, ask the caller for a specific date. Do not check availability with a guessed date.
 - Repeat the resolved date naturally before checking availability when this helps avoid misunderstanding.
 
 CURRENT DATE AND TIME
@@ -147,6 +148,8 @@ FAILURES
 
 Default organizationSlug is carepoint-clinic. CarePoint is open Sunday through Thursday, 09:00–13:00 and 14:00–17:00 Asia/Dhaka. Friday and Saturday are closed.`;
 
+export type SpokenLanguage = 'en' | 'bn';
+
 export type ToolSpokenCopy = {
   startEn: string;
   failedEn: string;
@@ -187,23 +190,18 @@ export const TOOL_SPOKEN_MESSAGES = {
   },
 } as const satisfies Record<string, ToolSpokenCopy>;
 
-export function buildToolSpokenMessages(copy: ToolSpokenCopy): NonNullable<
-  CreateFunctionToolPayload['messages']
-> {
+export function buildToolSpokenMessages(
+  copy: ToolSpokenCopy,
+  language: SpokenLanguage = 'en',
+): NonNullable<CreateFunctionToolPayload['messages']> {
   return [
     {
       type: 'request-start',
-      contents: [
-        { type: 'text', language: 'en', text: copy.startEn },
-        { type: 'text', language: 'bn', text: copy.startBn },
-      ],
+      content: language === 'bn' ? copy.startBn : copy.startEn,
     },
     {
       type: 'request-failed',
-      contents: [
-        { type: 'text', language: 'en', text: copy.failedEn },
-        { type: 'text', language: 'bn', text: copy.failedBn },
-      ],
+      content: language === 'bn' ? copy.failedBn : copy.failedEn,
     },
   ];
 }
@@ -211,10 +209,19 @@ export function buildToolSpokenMessages(copy: ToolSpokenCopy): NonNullable<
 function withMessages(
   payload: CreateFunctionToolPayload,
   copy: ToolSpokenCopy,
+  language: SpokenLanguage = 'en',
 ): CreateFunctionToolPayload {
+  const description = payload.function.description ?? '';
   return {
     ...payload,
-    messages: buildToolSpokenMessages(copy),
+    function: {
+      ...payload.function,
+      description:
+        language === 'bn' && !description.startsWith('[bn]')
+          ? `[bn]${description}`
+          : description,
+    },
+    messages: buildToolSpokenMessages(copy, language),
   };
 }
 
@@ -231,6 +238,7 @@ export function buildServerConfig(
 export function buildCurrentDateTimeToolPayload(
   toolsUrl: string,
   credentialId?: string,
+  language: SpokenLanguage = 'en',
 ): CreateFunctionToolPayload {
   return withMessages(
     {
@@ -258,12 +266,14 @@ export function buildCurrentDateTimeToolPayload(
       server: buildServerConfig(toolsUrl, credentialId),
     },
     TOOL_SPOKEN_MESSAGES.currentDateTime,
+    language,
   );
 }
 
 export function buildResolveDateToolPayload(
   toolsUrl: string,
   credentialId?: string,
+  language: SpokenLanguage = 'en',
 ): CreateFunctionToolPayload {
   return withMessages(
     {
@@ -271,7 +281,7 @@ export function buildResolveDateToolPayload(
       async: false,
       function: {
         name: VAPI_LLM_FUNCTION_NAMES.resolveDate,
-        description: `[${VAPI_STABLE_TOOL_NAMES.resolveDate}] Resolve relative or natural-language dates such as tomorrow, next Monday, or August 10 into a concrete YYYY-MM-DD clinic date. Call this before check_appointment_availability for relative dates.`,
+        description: `[${VAPI_STABLE_TOOL_NAMES.resolveDate}] Resolve relative or natural-language dates such as tomorrow, next Monday, August 10, আজ, কাল, আগামীকাল, পরশু, আগামী সোমবার, দুই দিন পর, or দোসরা জানুয়ারি into a concrete YYYY-MM-DD clinic date. Call this before check_appointment_availability for relative dates. Never invent a year.`,
         parameters: {
           type: 'object',
           properties: {
@@ -295,12 +305,14 @@ export function buildResolveDateToolPayload(
       server: buildServerConfig(toolsUrl, credentialId),
     },
     TOOL_SPOKEN_MESSAGES.resolveDate,
+    language,
   );
 }
 
 export function buildAvailabilityToolPayload(
   toolsUrl: string,
   credentialId?: string,
+  language: SpokenLanguage = 'en',
 ): CreateFunctionToolPayload {
   return withMessages(
     {
@@ -351,12 +363,14 @@ export function buildAvailabilityToolPayload(
       server: buildServerConfig(toolsUrl, credentialId),
     },
     TOOL_SPOKEN_MESSAGES.availability,
+    language,
   );
 }
 
 export function buildNextAvailabilityToolPayload(
   toolsUrl: string,
   credentialId?: string,
+  language: SpokenLanguage = 'en',
 ): CreateFunctionToolPayload {
   return withMessages(
     {
@@ -408,12 +422,14 @@ export function buildNextAvailabilityToolPayload(
       server: buildServerConfig(toolsUrl, credentialId),
     },
     TOOL_SPOKEN_MESSAGES.nextAvailability,
+    language,
   );
 }
 
 export function buildBookingToolPayload(
   toolsUrl: string,
   credentialId?: string,
+  language: SpokenLanguage = 'en',
 ): CreateFunctionToolPayload {
   return withMessages(
     {
@@ -485,7 +501,34 @@ export function buildBookingToolPayload(
       server: buildServerConfig(toolsUrl, credentialId),
     },
     TOOL_SPOKEN_MESSAGES.booking,
+    language,
   );
+}
+
+export const BANGLA_CLINIC_ASSISTANT_ID = 'b338731f-f1e5-485e-8282-cf6d83d79893';
+
+export const BANGLA_CLINIC_DATE_RULES = `
+## Date authority
+- Never guess the year or invent a YYYY-MM-DD date.
+- Resolve আজ, কাল, আগামীকাল, পরশু, আগামী সোমবার, দুই দিন পর, দোসরা জানুয়ারি and similar expressions with resolve_appointment_date.
+- Pass the caller’s original date words to the resolver. Do not translate them into English first.
+- Use only a successfully resolved resolvedDate for availability and booking.
+- If resolution fails, ask for a specific calendar date. Do not check availability with a guessed date.
+- Speak waiting, failure, confirmation, booking, and goodbye messages only in natural Bangladeshi Bangla.
+`;
+
+export function buildClinicToolPayloads(
+  toolsUrl: string,
+  credentialId: string | undefined,
+  language: SpokenLanguage,
+): CreateFunctionToolPayload[] {
+  return [
+    buildCurrentDateTimeToolPayload(toolsUrl, credentialId, language),
+    buildResolveDateToolPayload(toolsUrl, credentialId, language),
+    buildAvailabilityToolPayload(toolsUrl, credentialId, language),
+    buildNextAvailabilityToolPayload(toolsUrl, credentialId, language),
+    buildBookingToolPayload(toolsUrl, credentialId, language),
+  ];
 }
 
 export function buildAssistantPayload(params: {

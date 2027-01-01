@@ -15,10 +15,14 @@ import {
   RESTAURANT_EN_PROMPT,
   RESTAURANT_TOOL_NAMES,
 } from '../modules/vapi/reservation-vapi.config';
+import {
+  BANGLA_CLINIC_ASSISTANT_ID,
+  BANGLA_CLINIC_DATE_RULES,
+  buildClinicToolPayloads,
+} from '../modules/vapi/vapi-assistant.config';
 import { VapiHttpClient } from '../modules/vapi/vapi-http.client';
 import { CreateFunctionToolPayload } from '../modules/vapi/vapi-management.types';
-
-const BANGLA_CLINIC_ASSISTANT_ID = 'b338731f-f1e5-485e-8282-cf6d83d79893';
+import type { SpokenLanguage } from '../modules/vapi/vapi-assistant.config';
 
 type AssistantSpec = {
   name: string;
@@ -64,13 +68,23 @@ function asRecord(value: unknown): Record<string, unknown> | null {
     : null;
 }
 
+function isBanglaTool(description: string | undefined): boolean {
+  return Boolean(description?.includes('[bn]'));
+}
+
 async function upsertTool(
   client: VapiHttpClient,
   payload: CreateFunctionToolPayload,
+  language: SpokenLanguage,
 ): Promise<string> {
-  const existing = (await client.listTools()).find(
-    (tool) => tool.function?.name === payload.function.name,
-  );
+  const existing = (await client.listTools()).find((tool) => {
+    if (tool.function?.name !== payload.function.name) {
+      return false;
+    }
+    return language === 'bn'
+      ? isBanglaTool(tool.function?.description)
+      : !isBanglaTool(tool.function?.description);
+  });
   if (existing) {
     const updated = await client.updateTool(existing.id, payload);
     return updated.id;
@@ -197,11 +211,24 @@ async function main() {
   const toolsUrl = `${publicApiUrl}/api/v1/vapi/tools`;
   const webhookUrl = `${publicApiUrl}/api/v1/vapi/webhook`;
 
-  const toolIds = new Map<string, string>();
-  for (const payload of buildReservationToolPayloads(toolsUrl, env.VAPI_CREDENTIAL_ID)) {
-    const id = await upsertTool(client, payload);
-    toolIds.set(payload.function.name, id);
-    console.log(`Tool ${payload.function.name}: ${id}`);
+  const englishToolIds = new Map<string, string>();
+  const banglaToolIds = new Map<string, string>();
+  for (const payload of buildReservationToolPayloads(toolsUrl, env.VAPI_CREDENTIAL_ID, 'en')) {
+    const id = await upsertTool(client, payload, 'en');
+    englishToolIds.set(payload.function.name, id);
+    console.log(`English tool ${payload.function.name}: ${id}`);
+  }
+  for (const payload of buildReservationToolPayloads(toolsUrl, env.VAPI_CREDENTIAL_ID, 'bn')) {
+    const id = await upsertTool(client, payload, 'bn');
+    banglaToolIds.set(payload.function.name, id);
+    console.log(`Bangla tool ${payload.function.name}: ${id}`);
+  }
+
+  const banglaClinicToolIds: string[] = [];
+  for (const payload of buildClinicToolPayloads(toolsUrl, env.VAPI_CREDENTIAL_ID, 'bn')) {
+    const id = await upsertTool(client, payload, 'bn');
+    banglaClinicToolIds.push(id);
+    console.log(`Bangla clinic tool ${payload.function.name}: ${id}`);
   }
 
   let banglaTemplate: Record<string, unknown> | null = null;
@@ -259,10 +286,11 @@ async function main() {
 
   const envValues: Record<string, string> = {};
   for (const spec of specs) {
+    const source = spec.language === 'bn' ? banglaToolIds : englishToolIds;
     const ids = spec.toolNames.map((name) => {
-      const id = toolIds.get(name);
+      const id = source.get(name);
       if (!id) {
-        throw new Error(`Missing tool ${name}`);
+        throw new Error(`Missing ${spec.language} tool ${name}`);
       }
       return id;
     });
@@ -278,6 +306,42 @@ async function main() {
     envValues[spec.envKey] = assistantId;
     console.log(`${spec.name}: ${assistantId}`);
   }
+
+  const maya = asRecord(
+    await vapiRequest(
+      env.VAPI_API_BASE_URL,
+      env.VAPI_PRIVATE_KEY,
+      `/assistant/${BANGLA_CLINIC_ASSISTANT_ID}`,
+    ),
+  );
+  if (!maya) {
+    throw new Error('Bangla clinic assistant Maya was not found');
+  }
+  const mayaModel = asRecord(maya.model) ?? {};
+  const mayaMessages = Array.isArray(mayaModel.messages) ? mayaModel.messages : [];
+  const currentPrompt =
+    mayaMessages[0] && typeof mayaMessages[0] === 'object' && mayaMessages[0] !== null
+      ? String((mayaMessages[0] as { content?: unknown }).content ?? '')
+      : '';
+  const nextPrompt = currentPrompt.includes('## Date authority')
+    ? currentPrompt
+    : `${currentPrompt.trim()}\n${BANGLA_CLINIC_DATE_RULES}`;
+  await vapiRequest(
+    env.VAPI_API_BASE_URL,
+    env.VAPI_PRIVATE_KEY,
+    `/assistant/${BANGLA_CLINIC_ASSISTANT_ID}`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify({
+        model: {
+          ...mayaModel,
+          messages: [{ role: 'system', content: nextPrompt }],
+          toolIds: banglaClinicToolIds,
+        },
+      }),
+    },
+  );
+  console.log(`Maya: ${BANGLA_CLINIC_ASSISTANT_ID}`);
 
   const envPath = path.join(repoRoot, 'apps', 'web', '.env');
   await upsertEnvKeys(envPath, envValues);
